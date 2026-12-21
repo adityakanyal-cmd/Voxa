@@ -1,0 +1,9 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.VoiceLockAlarm" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">#15574A</item>
+        <item name="colorOnPrimary">#EDF7F2</item>
+        <item name="android:windowBackground">#070C0B</item>
+        <item name="android:statusBarColor">#070C0B</item>
+        <item name="android:navigationBarColor">#0A1311</item>
+    </style>
+</resources>
