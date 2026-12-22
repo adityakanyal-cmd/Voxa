@@ -28,7 +28,7 @@ Grab **`Voxa-v1.0.apk`** from the **Releases** section on the right side of this
 ### Note on Security Warnings
 
 Because Voxa is a sideloaded indie APK (not distributed through the Play Store) and requests microphone, full-screen intent, and overlay permissions for alarm dismissal, Google Play Protect or built-in device scanners (such as Realme/Oppo Phone Manager) may flag it as unrecognized or risky. After verifying that the file came from this repository's official Releases page, tap **More details → Install anyway** or **Ignore** to proceed. All alarms, presets, roast history, and stats stay local on your device—no account, analytics, or backend server is used—and the full source code is available right here to inspect.
-[![VirusTotal Scan](https://img.shields.io/badge/VirusTotal-View%20Scan%20Report-394EFF?style=flat&logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/abc88258c58799a4e46f388ea57a21caaa1951a8d701a353e9d7accb034a81cb)
+[![VirusTotal Scan](https://img.shields.io/badge/VirusTotal-View%20Scan%20Report-394EFF?style=flat&logo=virustotal&logoColor=white)](https://www.virustotal.com/gui/file/85140df533e8e0b18b1102319b4b0b5af8a8fd877dee99d1d4718ebc5e1ba2b6?nocache=1)
 
 ## Tech Stack
 
