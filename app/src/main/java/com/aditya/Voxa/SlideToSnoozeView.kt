@@ -14,6 +14,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
+import androidx.core.content.ContextCompat
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -52,44 +53,25 @@ class SlideToSnoozeView @JvmOverloads constructor(
 
     private val triggerThreshold = 0.76f
 
-    private val outerRingFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
+    private val outerRingFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val outerRingStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.5f * dp }
+    private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.6f * dp }
+    private val puckFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val puckBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 1.8f * dp }
+    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+
+    private fun blendColor(from: Int, to: Int, ratio: Float): Int {
+        val t = ratio.coerceIn(0f, 1f)
+        val r = (Color.red(from) + (Color.red(to) - Color.red(from)) * t).roundToInt()
+        val g = (Color.green(from) + (Color.green(to) - Color.green(from)) * t).roundToInt()
+        val b = (Color.blue(from) + (Color.blue(to) - Color.blue(from)) * t).roundToInt()
+        return Color.rgb(r, g, b)
     }
 
-    private val outerRingStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.5f * dp
-    }
-
-    private val ripplePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.6f * dp
-    }
-
-    private val puckFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
-
-    private val puckBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1.8f * dp
-    }
-
-    private val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-        color = 0xFFEDF7F2.toInt()
-    }
-
-    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-        color = 0xFF8FA9A0.toInt()
-    }
-
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-    }
+    private fun withAlpha(color: Int, alpha: Int): Int =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
     fun setSnoozeState(seconds: Int, remaining: Int, slideMode: Boolean) {
         snoozeSeconds = seconds
@@ -119,10 +101,7 @@ class SlideToSnoozeView @JvmOverloads constructor(
         invalidate()
     }
 
-    private fun outerRadius(): Float {
-        val minDim = min(width, height).toFloat()
-        return (minDim / 2f) - (10f * dp)
-    }
+    private fun outerRadius(): Float = (min(width, height).toFloat() / 2f) - (10f * dp)
 
     private fun puckRadius(): Float {
         val outer = outerRadius()
@@ -133,9 +112,7 @@ class SlideToSnoozeView @JvmOverloads constructor(
         }
     }
 
-    private fun maxTravel(): Float {
-        return (outerRadius() - puckRadius()).coerceAtLeast(1f)
-    }
+    private fun maxTravel(): Float = (outerRadius() - puckRadius()).coerceAtLeast(1f)
 
     private fun updatePulseState() {
         val shouldRun = isAttachedToWindow && visibility == VISIBLE && snoozeEnabled
@@ -184,6 +161,14 @@ class SlideToSnoozeView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
 
+        val accent = ThemePrefs.getAccentColor(context)
+        val accentOn = ThemePrefs.getOnAccentColor(context)
+        val accentText = ThemePrefs.getAccentTextColor(context)
+        val card = ContextCompat.getColor(context, R.color.voxa_card)
+        val border = ContextCompat.getColor(context, R.color.voxa_border)
+        val primary = ContextCompat.getColor(context, R.color.voxa_text_primary)
+        val secondary = ContextCompat.getColor(context, R.color.voxa_text_secondary)
+
         val cx = width / 2f
         val cy = height / 2f
         val outerR = outerRadius()
@@ -193,64 +178,43 @@ class SlideToSnoozeView @JvmOverloads constructor(
         val progress = if (isSlideMode) (dragDist / travel).coerceIn(0f, 1f) else if (isTapPressed) 1f else 0f
 
         if (isSlideMode) {
-            // 1. Emerald radial glow inside outer ring while dragging (#15574A)
             if (progress > 0.01f) {
-                val fillAlpha = (28 + progress * 76f).roundToInt().coerceIn(0, 104)
-                outerRingFillPaint.color = Color.argb(fillAlpha, 21, 87, 74)
+                outerRingFillPaint.color = withAlpha(accent, (24 + progress * 68f).roundToInt())
                 canvas.drawCircle(cx, cy, outerR, outerRingFillPaint)
             }
-
-            // 2. Pulsing emerald radar ripple when idle (#2E9E7E)
             if (snoozeEnabled && !isDragging) {
                 val rippleR = puckR + (outerR - puckR) * pulsePhase
-                val rippleAlpha = ((1f - pulsePhase) * 115f).roundToInt().coerceIn(0, 115)
-                ripplePaint.color = Color.argb(rippleAlpha, 46, 158, 126)
+                ripplePaint.color = withAlpha(accent, ((1f - pulsePhase) * 115f).roundToInt())
                 canvas.drawCircle(cx, cy, rippleR, ripplePaint)
             }
-
-            // 3. Outer target ring (#1B322C -> #2E9E7E)
-            val ringR = (27 + (46 - 27) * progress).roundToInt()
-            val ringG = (50 + (158 - 50) * progress).roundToInt()
-            val ringB = (44 + (126 - 44) * progress).roundToInt()
-            outerRingStrokePaint.color = Color.rgb(ringR, ringG, ringB)
+            outerRingStrokePaint.color = blendColor(border, accent, progress)
             outerRingStrokePaint.strokeWidth = (1.4f + progress * 1.6f) * dp
             canvas.drawCircle(cx, cy, outerR, outerRingStrokePaint)
-        } else {
-            // Tap Mode: soft breathing emerald halo
-            if (snoozeEnabled) {
-                val rippleR = puckR + (outerR - puckR) * pulsePhase
-                val rippleAlpha = ((1f - pulsePhase) * 120f).roundToInt().coerceIn(0, 120)
-                ripplePaint.color = Color.argb(rippleAlpha, 46, 158, 126)
-                canvas.drawCircle(cx, cy, rippleR, ripplePaint)
-            }
+        } else if (snoozeEnabled) {
+            val rippleR = puckR + (outerR - puckR) * pulsePhase
+            ripplePaint.color = withAlpha(accent, ((1f - pulsePhase) * 120f).roundToInt())
+            canvas.drawCircle(cx, cy, rippleR, ripplePaint)
         }
 
-        // 4. Center Big Circular Puck (#0E1E1A -> #15574A)
         val puckCx = cx + if (isSlideMode) dragX else 0f
         val puckCy = cy + if (isSlideMode) dragY else 0f
         val drawnPuckR = puckR * pressScale
 
-        val bgR = (14 + (21 - 14) * progress).roundToInt()
-        val bgG = (30 + (87 - 30) * progress).roundToInt()
-        val bgB = (26 + (74 - 26) * progress).roundToInt()
-        puckFillPaint.color = Color.rgb(bgR, bgG, bgB)
+        puckFillPaint.color = blendColor(card, accent, progress)
         canvas.drawCircle(puckCx, puckCy, drawnPuckR, puckFillPaint)
 
-        val borderR = (33 + (183 - 33) * progress).roundToInt()
-        val borderG = (64 + (231 - 64) * progress).roundToInt()
-        val borderB = (56 + (206 - 56) * progress).roundToInt()
-        puckBorderPaint.color = Color.rgb(borderR, borderG, borderB)
+        puckBorderPaint.color = blendColor(border, accent, 0.35f + progress * 0.65f)
         canvas.drawCircle(puckCx, puckCy, drawnPuckR, puckBorderPaint)
 
-        // 5. Soft Mint Text & Emerald Snooze Dots inside circle
+        val onActive = progress > 0.45f
         if (snoozeEnabled) {
             titlePaint.textSize = (if (isSlideMode) 18f else 23f) * sp
-            titlePaint.color = 0xFFEDF7F2.toInt()
+            titlePaint.color = if (onActive) accentOn else primary
             val titleY = puckCy - drawnPuckR * 0.14f - (titlePaint.descent() + titlePaint.ascent()) / 2f
             canvas.drawText("zZ", puckCx, titleY, titlePaint)
 
             subPaint.textSize = (if (isSlideMode) 12f else 14f) * sp
-            subPaint.color = if (progress > 0.4f) 0xFFEDF7F2.toInt() else 0xFFB7E7CE.toInt()
+            subPaint.color = if (onActive) accentOn else accentText
             val subY = puckCy + drawnPuckR * 0.24f - (subPaint.descent() + subPaint.ascent()) / 2f
             canvas.drawText("${snoozeSeconds}s", puckCx, subY, subPaint)
 
@@ -262,20 +226,20 @@ class SlideToSnoozeView @JvmOverloads constructor(
             for (i in 0 until totalDots) {
                 val isActive = i < remainingSnoozes
                 dotPaint.color = when {
-                    isActive && progress > 0.45f -> 0xFFEDF7F2.toInt()
-                    isActive -> 0xFF2E9E7E.toInt()
-                    else -> 0xFF213A33.toInt()
+                    isActive && onActive -> accentOn
+                    isActive -> accent
+                    else -> border
                 }
                 canvas.drawCircle(startX + i * dotSpacing, dotsY, dotRadius, dotPaint)
             }
         } else {
             titlePaint.textSize = 14f * sp
-            titlePaint.color = 0xFF8FA9A0.toInt()
+            titlePaint.color = secondary
             val tY = puckCy - 4f * dp - (titlePaint.descent() + titlePaint.ascent()) / 2f
             canvas.drawText("0 left", puckCx, tY, titlePaint)
 
             subPaint.textSize = 11f * sp
-            subPaint.color = 0xFF546B63.toInt()
+            subPaint.color = secondary
             val sY = puckCy + 12f * dp - (subPaint.descent() + subPaint.ascent()) / 2f
             canvas.drawText("Speak", puckCx, sY, subPaint)
         }
@@ -398,9 +362,7 @@ class SlideToSnoozeView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    override fun performClick(): Boolean {
-        return super.performClick()
-    }
+    override fun performClick(): Boolean = super.performClick()
 
     private fun animateScaleTo(target: Float, durationMs: Long) {
         scaleAnimator?.cancel()

@@ -3,68 +3,74 @@
     android:id="@+id/editorRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070C0B"
+    android:background="@color/voxa_bg"
     android:orientation="vertical"
-    android:padding="20dp">
+    android:paddingHorizontal="24dp"
+    android:paddingTop="24dp"
+    android:paddingBottom="22dp">
 
-    <!-- Top Header -->
+    <!-- Top Header (Moved inward & enlarged) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:paddingTop="4dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/closeEditorBtn"
-            android:layout_width="42dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_card"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_circle_btn"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="✕"
-            android:textColor="#EDF7F2"
-            android:textSize="17sp" />
+            android:textColor="@color/voxa_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:gravity="center"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp">
 
             <TextView
                 android:id="@+id/editorTitleText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="New Alarm"
-                android:textColor="#EDF7F2"
-                android:textSize="17sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/liveCountdownText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:text="Rings in 8h 00m"
-                android:textColor="#2E9E7E"
-                android:textSize="12sp"
+                android:textColor="@color/voxa_accent_text"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- AM / PM Pill Toggle -->
+        <!-- Enlarged AM / PM Pill Toggle -->
         <TextView
             android:id="@+id/amPmToggleBtn"
-            android:layout_width="58dp"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_chip"
+            android:layout_width="74dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_tab_active"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
             android:text="AM"
-            android:textColor="#2E9E7E"
-            android:textSize="14sp"
+            android:textColor="@color/voxa_accent_on"
+            android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>
 
@@ -100,8 +106,8 @@
             android:layout_gravity="center"
             android:paddingBottom="4dp"
             android:text=":"
-            android:textColor="#2E9E7E"
-            android:textSize="36sp"
+            android:textColor="@color/voxa_accent_text"
+            android:textSize="38sp"
             android:textStyle="bold" />
     </FrameLayout>
 
@@ -125,32 +131,32 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bg_circle_btn"
                 android:gravity="center"
                 android:text="♪"
-                android:textColor="#B7E7CE"
-                android:textSize="20sp" />
+                android:textColor="@color/voxa_accent_text"
+                android:textSize="22sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Sound"
-                android:textColor="#EDF7F2"
-                android:textSize="12sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/soundValueText"
-                android:layout_width="96dp"
+                android:layout_width="100dp"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="Siren Alert"
-                android:textColor="#8FA9A0"
+                android:textColor="@color/voxa_text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -159,7 +165,7 @@
             android:id="@+id/snoozeControlBtn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="18dp"
+            android:layout_marginTop="16dp"
             android:layout_weight="1"
             android:clickable="true"
             android:focusable="true"
@@ -167,13 +173,13 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bg_circle_btn"
                 android:gravity="center"
                 android:text="zZ"
-                android:textColor="#B7E7CE"
-                android:textSize="16sp"
+                android:textColor="@color/voxa_accent_text"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -181,8 +187,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Snooze"
-                android:textColor="#EDF7F2"
-                android:textSize="12sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -190,7 +196,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="30s • Tap"
-                android:textColor="#8FA9A0"
+                android:textColor="@color/voxa_text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
 
@@ -206,32 +212,32 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="50dp"
-                android:layout_height="50dp"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
                 android:background="@drawable/bg_circle_btn"
                 android:gravity="center"
                 android:text="↻"
-                android:textColor="#B7E7CE"
-                android:textSize="22sp" />
+                android:textColor="@color/voxa_accent_text"
+                android:textSize="24sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="Repeat"
-                android:textColor="#EDF7F2"
-                android:textSize="12sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/repeatValueText"
-                android:layout_width="96dp"
+                android:layout_width="100dp"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:gravity="center"
                 android:maxLines="1"
                 android:text="One-time"
-                android:textColor="#8FA9A0"
+                android:textColor="@color/voxa_text_secondary"
                 android:textSize="11sp" />
         </LinearLayout>
     </LinearLayout>
@@ -240,14 +246,14 @@
     <EditText
         android:id="@+id/labelInput"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="50dp"
         android:layout_marginTop="16dp"
         android:background="@drawable/bg_card"
         android:hint="Alarm label (optional, e.g. Morning Class)"
         android:paddingHorizontal="16dp"
         android:singleLine="true"
-        android:textColor="#EDF7F2"
-        android:textColorHint="#546B63"
+        android:textColor="@color/voxa_text_primary"
+        android:textColorHint="@color/voxa_text_secondary"
         android:textSize="14sp" />
 
     <!-- Bottom Action Row -->
@@ -262,9 +268,9 @@
             android:layout_width="wrap_content"
             android:layout_height="54dp"
             android:layout_marginEnd="10dp"
-            android:backgroundTint="#122420"
+            android:backgroundTint="@color/voxa_surface"
             android:text="Delete"
-            android:textColor="#E5A97C"
+            android:textColor="@color/voxa_danger"
             android:textStyle="bold"
             android:visibility="gone" />
 
@@ -273,9 +279,9 @@
             android:layout_width="0dp"
             android:layout_height="54dp"
             android:layout_weight="1"
-            android:backgroundTint="#15574A"
+            android:backgroundTint="@color/voxa_accent"
             android:text="Save Alarm"
-            android:textColor="#EDF7F2"
+            android:textColor="@color/voxa_accent_on"
             android:textSize="16sp"
             android:textStyle="bold" />
     </LinearLayout>

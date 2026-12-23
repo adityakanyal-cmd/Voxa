@@ -2,10 +2,8 @@ package com.aditya.Voxa
 
 import android.Manifest
 import android.annotation.SuppressLint
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.media.AudioManager
@@ -23,6 +21,7 @@ import android.text.InputFilter
 import android.text.InputType
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
@@ -36,6 +35,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import kotlin.math.roundToInt
 
 class AlarmRingActivity : AppCompatActivity() {
@@ -68,32 +68,15 @@ class AlarmRingActivity : AppCompatActivity() {
     private var snoozeTriggered = false
     private var savedPhrase = ""
     private var snoozeSeconds = 30
-    private var snoozeMode = "tap"
+    private var snoozeMode = "slide"
 
     private val matchThreshold = 0.72
 
-    private val colorPine = 0xFF15574A.toInt()
-    private val colorAmber = 0xFFB45309.toInt()
-    private val colorMintReady = 0xFFB7E7CE.toInt()
-    private val colorChecking = 0xFF1D3B34.toInt()
-    private val textLight = 0xFFEDF7F2.toInt()
-    private val textDark = 0xFF070C0B.toInt()
-
-    private val volumeKeyReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != "android.media.VOLUME_CHANGED_ACTION") return
-            if (!isVisible || isHolding || snoozeTriggered) return
-            if (System.currentTimeMillis() - AlarmService.lastAutoVolumeSetMs < 500L) return
-
-            val streamType = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_TYPE", -1)
-            if (streamType == AudioManager.STREAM_ALARM || streamType == AudioManager.STREAM_RING) {
-                triggerSnooze()
-            }
-        }
-    }
+    private fun c(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     @SuppressLint("ClickableViewAccessibility")
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePrefs.applySavedTheme(this)
         super.onCreate(savedInstanceState)
 
         ringStartMs = System.currentTimeMillis()
@@ -113,9 +96,19 @@ class AlarmRingActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_alarm_ring)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.ringRoot)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !ThemePrefs.isDarkMode(this@AlarmRingActivity)
+            isAppearanceLightNavigationBars = !ThemePrefs.isDarkMode(this@AlarmRingActivity)
+        }
+
+        val root = findViewById<View>(R.id.ringRoot)
+        val baseL = root.paddingLeft
+        val baseT = root.paddingTop
+        val baseR = root.paddingRight
+        val baseB = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(baseL + bars.left, baseT + bars.top, baseR + bars.right, baseB + bars.bottom)
             insets
         }
 
@@ -139,6 +132,7 @@ class AlarmRingActivity : AppCompatActivity() {
 
         targetPhraseText.text = "\"$savedPhrase\""
         feedbackText.text = "Hold until SPEAK NOW glows, then speak normally."
+        resetHoldButton()
         updateSnoozeUi()
 
         holdSpeakBtn.setOnTouchListener { _, event ->
@@ -206,21 +200,10 @@ class AlarmRingActivity : AppCompatActivity() {
         snoozeTriggered = false
         snoozeMode = AlarmHelper.getSnoozeMode(this)
         updateSnoozeUi()
-
-        ContextCompat.registerReceiver(
-            this,
-            volumeKeyReceiver,
-            IntentFilter("android.media.VOLUME_CHANGED_ACTION"),
-            ContextCompat.RECEIVER_EXPORTED
-        )
     }
 
     override fun onPause() {
         isVisible = false
-        try {
-            unregisterReceiver(volumeKeyReceiver)
-        } catch (_: Exception) {
-        }
         super.onPause()
     }
 
@@ -305,6 +288,7 @@ class AlarmRingActivity : AppCompatActivity() {
             .create()
 
         dialog.setOnShowListener {
+            ThemePrefs.styleDialog(this, dialog)
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val typed = input.text.toString().trim()
                 if (typed.equals(challenge, ignoreCase = true)) {
@@ -365,7 +349,7 @@ class AlarmRingActivity : AppCompatActivity() {
         lastPartial = ""
 
         sendServiceAction(AlarmService.ACTION_PAUSE_SOUND)
-        setHoldButtonState("OPENING MIC... WAIT", colorAmber, textLight)
+        setHoldButtonState("OPENING MIC... WAIT", c(R.color.voxa_warning_bg), c(R.color.voxa_warning_text))
         liveTranscriptText.text = "Wait for SPEAK NOW..."
 
         val runnable = Runnable {
@@ -389,7 +373,7 @@ class AlarmRingActivity : AppCompatActivity() {
             return
         }
 
-        setHoldButtonState("CHECKING...", colorChecking, textLight)
+        setHoldButtonState("CHECKING...", c(R.color.voxa_card), c(R.color.voxa_text_primary))
 
         val stopRunnable = Runnable {
             stopListenRunnable = null
@@ -409,7 +393,11 @@ class AlarmRingActivity : AppCompatActivity() {
             setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
                     buzzMicReady()
-                    setHoldButtonState("SPEAK NOW!", colorMintReady, textDark)
+                    setHoldButtonState(
+                        "SPEAK NOW!",
+                        ThemePrefs.getAccentColor(this@AlarmRingActivity),
+                        ThemePrefs.getOnAccentColor(this@AlarmRingActivity)
+                    )
                     liveTranscriptText.text = "Listening..."
                 }
 
@@ -496,7 +484,11 @@ class AlarmRingActivity : AppCompatActivity() {
     }
 
     private fun resetHoldButton() {
-        setHoldButtonState("HOLD TO SPEAK", colorPine, textLight)
+        setHoldButtonState(
+            "HOLD TO SPEAK",
+            ThemePrefs.getAccentColor(this),
+            ThemePrefs.getOnAccentColor(this)
+        )
     }
 
     private fun buzzMicReady() {

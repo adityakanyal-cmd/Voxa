@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import org.json.JSONArray
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
@@ -29,9 +30,13 @@ object AlarmHelper {
     private const val KEY_SNOOZE = "snooze_seconds"
     private const val KEY_SNOOZE_COUNT = "snooze_count"
     private const val KEY_SNOOZE_MODE = "snooze_mode"
+    private const val KEY_RING_DURATION_MIN = "ring_duration_minutes"
+    private const val KEY_GRADUAL_VOLUME = "gradual_alarm_volume"
+    private const val KEY_USE_24H_FORMAT = "use_24h_time_format"
     private const val KEY_TEMP_ALARM_TIME = "temp_alarm_time_millis"
     private const val KEY_ALARMS_JSON = "alarms_list_json"
     private const val KEY_NEXT_ALARM_ID = "next_alarm_id"
+    private const val KEY_DEFAULT_ALARMS_SEEDED = "default_alarms_seeded_v1"
 
     private const val TEMP_ALARM_REQUEST_CODE = 1001
     private const val ALARM_BASE_REQUEST_CODE = 10000
@@ -46,6 +51,36 @@ object AlarmHelper {
 
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    // --- Ring Duration, Gradual Volume & Time Format ---
+
+    /** Ring duration in minutes. 0 means "Never auto-stop". Default is 5 minutes. */
+    fun saveRingDurationMinutes(context: Context, minutes: Int) {
+        prefs(context).edit().putInt(KEY_RING_DURATION_MIN, minutes.coerceIn(0, 60)).apply()
+    }
+
+    fun getRingDurationMinutes(context: Context): Int =
+        prefs(context).getInt(KEY_RING_DURATION_MIN, 5)
+
+    fun ringDurationLabel(minutes: Int): String = when (minutes) {
+        0 -> "Never"
+        1 -> "1 minute"
+        else -> "$minutes minutes"
+    }
+
+    fun saveGradualVolume(context: Context, enabled: Boolean) {
+        prefs(context).edit().putBoolean(KEY_GRADUAL_VOLUME, enabled).apply()
+    }
+
+    fun isGradualVolumeEnabled(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_GRADUAL_VOLUME, true)
+
+    fun saveUse24HourFormat(context: Context, use24h: Boolean) {
+        prefs(context).edit().putBoolean(KEY_USE_24H_FORMAT, use24h).apply()
+    }
+
+    fun isUse24HourFormat(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_USE_24H_FORMAT, false)
 
     // --- Rotating Phrase Pool ---
 
@@ -141,7 +176,7 @@ object AlarmHelper {
 
     fun getPhrase(context: Context): String = getPhrases(context).firstOrNull().orEmpty()
 
-    // --- Custom Ringtone Storage (Defaults to Siren Alert) ---
+    // --- Custom Ringtone Storage ---
 
     fun saveRingtone(context: Context, uriString: String?, name: String) {
         val editor = prefs(context).edit()
@@ -171,7 +206,7 @@ object AlarmHelper {
         saveRingtone(context, DEFAULT_RINGTONE_URI, DEFAULT_RINGTONE_NAME)
     }
 
-    // --- Snooze Preferences ---
+    // --- Snooze & Stop Mode Preferences ---
 
     fun saveSnoozeSeconds(context: Context, seconds: Int) {
         prefs(context).edit().putInt(KEY_SNOOZE, seconds.coerceIn(10, 60)).apply()
@@ -180,12 +215,13 @@ object AlarmHelper {
     fun getSnoozeSeconds(context: Context): Int =
         prefs(context).getInt(KEY_SNOOZE, 30)
 
+    /** "tap" = Button mode, "slide" = Gesture mode */
     fun saveSnoozeMode(context: Context, mode: String) {
         prefs(context).edit().putString(KEY_SNOOZE_MODE, mode).apply()
     }
 
     fun getSnoozeMode(context: Context): String =
-        prefs(context).getString(KEY_SNOOZE_MODE, "tap") ?: "tap"
+        prefs(context).getString(KEY_SNOOZE_MODE, "slide") ?: "slide"
 
     fun getSnoozeCount(context: Context): Int =
         prefs(context).getInt(KEY_SNOOZE_COUNT, 0)
@@ -200,18 +236,58 @@ object AlarmHelper {
         prefs(context).edit().putInt(KEY_SNOOZE_COUNT, 0).apply()
     }
 
-    // --- Multi-Alarm CRUD & Scheduling ---
+    // --- Multi-Alarm CRUD & Default Presets ---
 
     fun getAlarms(context: Context): List<AlarmItem> {
-        val raw = prefs(context).getString(KEY_ALARMS_JSON, null) ?: return emptyList()
+        val p = prefs(context)
+        val raw = p.getString(KEY_ALARMS_JSON, null)
         val list = mutableListOf<AlarmItem>()
-        try {
-            val arr = JSONArray(raw)
-            for (i in 0 until arr.length()) {
-                list.add(AlarmItem.fromJson(arr.getJSONObject(i)))
+        if (raw != null) {
+            try {
+                val arr = JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    list.add(AlarmItem.fromJson(arr.getJSONObject(i)))
+                }
+            } catch (_: Exception) {
             }
-        } catch (_: Exception) {
         }
+
+        if (list.isEmpty() && !p.getBoolean(KEY_DEFAULT_ALARMS_SEEDED, false)) {
+            val everyDay = setOf(
+                Calendar.SUNDAY, Calendar.MONDAY, Calendar.TUESDAY,
+                Calendar.WEDNESDAY, Calendar.THURSDAY, Calendar.FRIDAY, Calendar.SATURDAY
+            )
+            val defaults = listOf(
+                AlarmItem(
+                    id = allocateAlarmId(context),
+                    hour = 5,
+                    minute = 0,
+                    label = "Good Morning • Wake Up",
+                    repeatDays = everyDay,
+                    enabled = false
+                ),
+                AlarmItem(
+                    id = allocateAlarmId(context),
+                    hour = 6,
+                    minute = 0,
+                    label = "Morning Yoga",
+                    repeatDays = everyDay,
+                    enabled = false
+                ),
+                AlarmItem(
+                    id = allocateAlarmId(context),
+                    hour = 18,
+                    minute = 0,
+                    label = "Workout",
+                    repeatDays = everyDay,
+                    enabled = false
+                )
+            )
+            p.edit().putBoolean(KEY_DEFAULT_ALARMS_SEEDED, true).apply()
+            saveAlarmsList(context, defaults)
+            return defaults
+        }
+
         return list.sortedWith(compareBy<AlarmItem> { it.hour }.thenBy { it.minute }.thenBy { it.id })
     }
 
@@ -293,8 +369,6 @@ object AlarmHelper {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.cancel(alarmPendingIntent(context, alarmId, isTemp = false))
     }
-
-    // --- Temp / Snooze / Test Alarm Support ---
 
     fun scheduleAlarmInSeconds(
         context: Context,
@@ -401,8 +475,6 @@ object AlarmHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
     }
-
-    // --- Emergency Override & Fuzzy Phrase Matching ---
 
     fun generateEmergencyChallenge(): String {
         val base = emergencyTemplates.random()

@@ -1,1 +1,29 @@
-/build
+# Built application files
+*.apk
+*.aab
+*.ap_
+*.dex
+*.zip
+
+# Signing keys & secrets (NEVER commit these)
+*.jks
+*.keystore
+keystore.properties
+
+# Local dumps & temporary files
+voxa_code.txt
+
+# Gradle & Android Studio
+.gradle/
+build/
+app/build/
+captures/
+local.properties
+.idea/
+*.iml
+.cxx/
+.externalNativeBuild/
+
+# OS files
+.DS_Store
+Thumbs.db/build

@@ -7,6 +7,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
+import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
@@ -28,57 +29,15 @@ class StopwatchDialView @JvmOverloads constructor(
 
     private val arcRect = RectF()
 
-    private val outerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = 0xFF0A1412.toInt()
-    }
-
-    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3.2f * dp
-        color = 0xFF172C27.toInt()
-    }
-
-    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 3.8f * dp
-        strokeCap = Paint.Cap.ROUND
-        color = 0xFF2E9E7E.toInt()
-    }
-
-    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeCap = Paint.Cap.ROUND
-    }
-
-    private val tipDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = 0xFFB7E7CE.toInt()
-    }
-
-    private val mainTimePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        color = 0xFFEDF7F2.toInt()
-    }
-
-    private val centisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-        color = 0xFFB7E7CE.toInt()
-    }
-
-    private val lapTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL)
-        color = 0xFF8FA9A0.toInt()
-    }
-
-    private val statusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.DEFAULT_BOLD
-        letterSpacing = 0.14f
-    }
+    private val outerFillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.2f * dp }
+    private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.8f * dp; strokeCap = Paint.Cap.ROUND }
+    private val tickPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
+    private val tipDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val mainTimePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+    private val centisPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD) }
+    private val lapTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL) }
+    private val statusPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD; letterSpacing = 0.14f }
 
     fun updateState(elapsed: Long, lapElapsed: Long, hasLaps: Boolean, running: Boolean) {
         elapsedMs = elapsed.coerceAtLeast(0L)
@@ -92,15 +51,28 @@ class StopwatchDialView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
 
+        val card = ContextCompat.getColor(context, R.color.voxa_card)
+        val border = ContextCompat.getColor(context, R.color.voxa_border)
+        val accent = ThemePrefs.getAccentColor(context)
+        val accentText = ThemePrefs.getAccentTextColor(context)
+        val primary = ContextCompat.getColor(context, R.color.voxa_text_primary)
+        val secondary = ContextCompat.getColor(context, R.color.voxa_text_secondary)
+
+        outerFillPaint.color = card
+        trackPaint.color = border
+        progressPaint.color = accent
+        tipDotPaint.color = primary
+        mainTimePaint.color = primary
+        centisPaint.color = accentText
+        lapTextPaint.color = secondary
+
         val cx = width / 2f
         val cy = height / 2f
         val radius = (min(width, height) / 2f) - (10f * dp)
         if (radius <= 0f) return
 
-        // 1. Subtle matte dial face
         canvas.drawCircle(cx, cy, radius, outerFillPaint)
 
-        // 2. 60 Precision industrial tick marks
         val tickOuter = radius - 6f * dp
         for (i in 0 until 60) {
             val isMajor = i % 5 == 0
@@ -110,7 +82,7 @@ class StopwatchDialView @JvmOverloads constructor(
             val sinA = sin(angleRad).toFloat()
 
             tickPaint.strokeWidth = if (isMajor) 1.8f * dp else 1.1f * dp
-            tickPaint.color = if (isMajor) 0xFF284A40.toInt() else 0xFF172C27.toInt()
+            tickPaint.color = if (isMajor) secondary else border
 
             canvas.drawLine(
                 cx + (tickOuter - tickLen) * cosA,
@@ -121,12 +93,10 @@ class StopwatchDialView @JvmOverloads constructor(
             )
         }
 
-        // 3. Base track ring
         val ringR = radius - 18f * dp
         arcRect.set(cx - ringR, cy - ringR, cx + ringR, cy + ringR)
         canvas.drawCircle(cx, cy, ringR, trackPaint)
 
-        // 4. 60-second sweep arc + luminous mint tip dot
         val sweepFraction = (elapsedMs % 60_000L) / 60_000f
         val sweepAngle = sweepFraction * 360f
         if (elapsedMs > 0L) {
@@ -137,12 +107,11 @@ class StopwatchDialView @JvmOverloads constructor(
             canvas.drawCircle(tipX, tipY, 4.2f * dp, tipDotPaint)
         }
 
-        // 5. Status pill label above time
         statusPaint.textSize = (radius * 0.095f).coerceIn(10f * dp, 13f * dp)
         statusPaint.color = when {
-            isRunning -> 0xFF2E9E7E.toInt()
-            elapsedMs > 0L -> 0xFFB7E7CE.toInt()
-            else -> 0xFF546B63.toInt()
+            isRunning -> accentText
+            elapsedMs > 0L -> primary
+            else -> secondary
         }
         val statusLabel = when {
             isRunning -> "RUNNING"
@@ -151,7 +120,6 @@ class StopwatchDialView @JvmOverloads constructor(
         }
         canvas.drawText(statusLabel, cx, cy - radius * 0.34f, statusPaint)
 
-        // 6. Main tabular readout + centiseconds
         val totalSecs = elapsedMs / 1000L
         val hours = totalSecs / 3600L
         val mins = (totalSecs % 3600L) / 60L
@@ -174,7 +142,6 @@ class StopwatchDialView @JvmOverloads constructor(
         val centiY = mainBaseline + radius * 0.22f
         canvas.drawText(centiStr, cx, centiY, centisPaint)
 
-        // 7. Live current-lap readout when laps exist
         if (showLap) {
             lapTextPaint.textSize = (radius * 0.115f).coerceIn(11f * dp, 14f * dp)
             val lapStr = "LAP  ${formatCompact(currentLapMs)}"

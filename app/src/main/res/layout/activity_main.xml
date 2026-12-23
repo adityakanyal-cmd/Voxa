@@ -3,17 +3,17 @@
     android:id="@+id/main"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070C0B"
+    android:background="@color/voxa_bg"
     android:orientation="vertical">
 
-    <!-- Main 4-Tab Content Host -->
+    <!-- Main 5-Tab Content Host -->
     <FrameLayout
         android:id="@+id/tabContentHost"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- Alarm Tab -->
+        <!-- 1. Alarm Tab -->
         <FrameLayout
             android:id="@+id/tabAlarmContainer"
             android:layout_width="match_parent"
@@ -25,20 +25,24 @@
                 android:layout_height="match_parent"
                 android:clipToPadding="false"
                 android:fillViewport="true"
-                android:paddingBottom="92dp">
+                android:paddingBottom="100dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="20dp">
+                    android:paddingHorizontal="24dp"
+                    android:paddingTop="24dp"
+                    android:paddingBottom="20dp">
 
-                    <!-- Top Header -->
+                    <!-- Top Header (Moved inward & enlarged) -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="horizontal"
+                        android:paddingTop="4dp"
+                        android:paddingBottom="4dp">
 
                         <LinearLayout
                             android:layout_width="0dp"
@@ -50,42 +54,43 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Voxa"
-                                android:textColor="#EDF7F2"
-                                android:textSize="28sp"
+                                android:textColor="@color/voxa_text_primary"
+                                android:textSize="34sp"
                                 android:textStyle="bold" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
                                 android:text="Speak to prove you're awake"
-                                android:textColor="#8FA9A0"
+                                android:textColor="@color/voxa_text_secondary"
                                 android:textSize="13sp" />
                         </LinearLayout>
 
                         <TextView
                             android:id="@+id/settingsBtn"
-                            android:layout_width="44dp"
-                            android:layout_height="44dp"
+                            android:layout_width="50dp"
+                            android:layout_height="50dp"
                             android:background="@drawable/bg_card"
                             android:clickable="true"
                             android:focusable="true"
                             android:gravity="center"
                             android:text="⚙"
-                            android:textColor="#EDF7F2"
-                            android:textSize="22sp" />
+                            android:textColor="@color/voxa_text_primary"
+                            android:textSize="24sp" />
                     </LinearLayout>
 
-                    <!-- Action-Needed Banner -->
+                    <!-- Wake-Up Phrase Banner (Only shown if no phrase recorded yet) -->
                     <TextView
                         android:id="@+id/alertBanner"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="14dp"
+                        android:layout_marginTop="16dp"
                         android:background="@drawable/bg_card"
                         android:clickable="true"
                         android:focusable="true"
                         android:padding="14dp"
-                        android:textColor="#E5C185"
+                        android:textColor="@color/voxa_warning_text"
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
@@ -94,7 +99,7 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
+                        android:layout_marginTop="18dp"
                         android:background="@drawable/bg_card"
                         android:orientation="vertical"
                         android:padding="16dp">
@@ -111,7 +116,7 @@
                                 android:layout_weight="1"
                                 android:letterSpacing="0.11"
                                 android:text="POWER NAP  •  VOICE-LOCKED"
-                                android:textColor="#2E9E7E"
+                                android:textColor="@color/voxa_accent_text"
                                 android:textSize="11sp"
                                 android:textStyle="bold" />
 
@@ -124,7 +129,7 @@
                                 android:paddingHorizontal="6dp"
                                 android:paddingVertical="2dp"
                                 android:text="Cancel"
-                                android:textColor="#E5A97C"
+                                android:textColor="@color/voxa_danger"
                                 android:textSize="12sp"
                                 android:textStyle="bold"
                                 android:visibility="gone" />
@@ -134,9 +139,9 @@
                             android:id="@+id/napStatusText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
+                            android:layout_marginTop="4dp"
                             android:text="1-tap nap alarm — requires your voice to turn off"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="12sp" />
 
                         <LinearLayout
@@ -156,13 +161,13 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:orientation="vertical"
-                                android:paddingVertical="10dp">
+                                android:paddingVertical="11dp">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="20m"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
 
@@ -171,7 +176,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="Refresh"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
 
@@ -186,13 +191,13 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:orientation="vertical"
-                                android:paddingVertical="10dp">
+                                android:paddingVertical="11dp">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="45m"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
 
@@ -201,7 +206,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="Deep Reset"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
 
@@ -215,13 +220,13 @@
                                 android:focusable="true"
                                 android:gravity="center"
                                 android:orientation="vertical"
-                                android:paddingVertical="10dp">
+                                android:paddingVertical="11dp">
 
                                 <TextView
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="90m"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="16sp"
                                     android:textStyle="bold" />
 
@@ -230,7 +235,7 @@
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
                                     android:text="Full Cycle"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="11sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -243,7 +248,7 @@
                         android:layout_marginTop="22dp"
                         android:letterSpacing="0.12"
                         android:text="ALARMS"
-                        android:textColor="#8FA9A0"
+                        android:textColor="@color/voxa_text_secondary"
                         android:textSize="12sp"
                         android:textStyle="bold" />
 
@@ -255,8 +260,8 @@
                         android:background="@drawable/bg_card"
                         android:gravity="center"
                         android:padding="28dp"
-                        android:text="No alarms scheduled yet.\nTap the emerald + button to create one."
-                        android:textColor="#6B857C"
+                        android:text="No alarms scheduled yet.\nTap the + button to create one."
+                        android:textColor="@color/voxa_text_secondary"
                         android:textSize="14sp" />
 
                     <LinearLayout
@@ -272,42 +277,44 @@
             <!-- Floating Add Alarm Button -->
             <TextView
                 android:id="@+id/addAlarmBtn"
-                android:layout_width="58dp"
-                android:layout_height="58dp"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
                 android:layout_gravity="bottom|end"
-                android:layout_margin="20dp"
+                android:layout_margin="22dp"
                 android:background="@drawable/bg_fab_red"
                 android:clickable="true"
                 android:elevation="8dp"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="+"
-                android:textColor="#EDF7F2"
+                android:textColor="@color/voxa_bg"
                 android:textSize="32sp" />
         </FrameLayout>
 
-        <!-- Stopwatch Tab -->
+        <!-- 2. Stopwatch Tab -->
         <LinearLayout
             android:id="@+id/tabStopwatchContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="16dp"
             android:visibility="gone">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Stopwatch"
-                android:textColor="#EDF7F2"
-                android:textSize="28sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Precision lap timing"
-                android:textColor="#8FA9A0"
+                android:textColor="@color/voxa_text_secondary"
                 android:textSize="13sp" />
 
             <com.aditya.Voxa.StopwatchDialView
@@ -329,9 +336,9 @@
                     android:layout_height="54dp"
                     android:layout_marginEnd="10dp"
                     android:layout_weight="1"
-                    android:backgroundTint="#122420"
+                    android:backgroundTint="@color/voxa_card"
                     android:text="Lap"
-                    android:textColor="#B7E7CE"
+                    android:textColor="@color/voxa_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -340,9 +347,9 @@
                     android:layout_width="0dp"
                     android:layout_height="54dp"
                     android:layout_weight="1.35"
-                    android:backgroundTint="#15574A"
+                    android:backgroundTint="@color/voxa_accent"
                     android:text="Start"
-                    android:textColor="#EDF7F2"
+                    android:textColor="@color/voxa_accent_on"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -361,7 +368,7 @@
                     android:layout_weight="1"
                     android:letterSpacing="0.12"
                     android:text="LAPS"
-                    android:textColor="#8FA9A0"
+                    android:textColor="@color/voxa_text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -370,7 +377,7 @@
                     android:layout_height="wrap_content"
                     android:letterSpacing="0.08"
                     android:text="SPLIT  •  TOTAL"
-                    android:textColor="#546B63"
+                    android:textColor="@color/voxa_text_secondary"
                     android:textSize="10sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -395,7 +402,7 @@
                         android:gravity="center"
                         android:padding="22dp"
                         android:text="Tap Lap while running to record split times."
-                        android:textColor="#6B857C"
+                        android:textColor="@color/voxa_text_secondary"
                         android:textSize="13sp" />
 
                     <LinearLayout
@@ -407,28 +414,30 @@
             </ScrollView>
         </LinearLayout>
 
-        <!-- Timer Tab -->
+        <!-- 3. Timer Tab -->
         <LinearLayout
             android:id="@+id/tabTimerContainer"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="20dp"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="16dp"
             android:visibility="gone">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Timer"
-                android:textColor="#EDF7F2"
-                android:textSize="28sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="32sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Focus sprints &amp; quick countdowns"
-                android:textColor="#8FA9A0"
+                android:textColor="@color/voxa_text_secondary"
                 android:textSize="13sp" />
 
             <!-- Timer Setup View -->
@@ -476,7 +485,7 @@
                                     android:layout_height="wrap_content"
                                     android:letterSpacing="0.14"
                                     android:text="HOURS"
-                                    android:textColor="#6B857C"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
 
@@ -490,7 +499,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▲"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
 
                                 <TextView
@@ -502,7 +511,7 @@
                                     android:fontFamily="monospace"
                                     android:paddingVertical="8dp"
                                     android:text="00"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="38sp"
                                     android:textStyle="bold" />
 
@@ -515,7 +524,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▼"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
                             </LinearLayout>
 
@@ -524,7 +533,7 @@
                                 android:layout_height="wrap_content"
                                 android:paddingTop="14dp"
                                 android:text=":"
-                                android:textColor="#2E9E7E"
+                                android:textColor="@color/voxa_accent_text"
                                 android:textSize="30sp"
                                 android:textStyle="bold" />
 
@@ -541,7 +550,7 @@
                                     android:layout_height="wrap_content"
                                     android:letterSpacing="0.14"
                                     android:text="MIN"
-                                    android:textColor="#6B857C"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
 
@@ -555,7 +564,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▲"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
 
                                 <TextView
@@ -567,7 +576,7 @@
                                     android:fontFamily="monospace"
                                     android:paddingVertical="8dp"
                                     android:text="45"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_accent_text"
                                     android:textSize="38sp"
                                     android:textStyle="bold" />
 
@@ -580,7 +589,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▼"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
                             </LinearLayout>
 
@@ -589,7 +598,7 @@
                                 android:layout_height="wrap_content"
                                 android:paddingTop="14dp"
                                 android:text=":"
-                                android:textColor="#2E9E7E"
+                                android:textColor="@color/voxa_accent_text"
                                 android:textSize="30sp"
                                 android:textStyle="bold" />
 
@@ -606,7 +615,7 @@
                                     android:layout_height="wrap_content"
                                     android:letterSpacing="0.14"
                                     android:text="SEC"
-                                    android:textColor="#6B857C"
+                                    android:textColor="@color/voxa_text_secondary"
                                     android:textSize="10sp"
                                     android:textStyle="bold" />
 
@@ -620,7 +629,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▲"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
 
                                 <TextView
@@ -632,7 +641,7 @@
                                     android:fontFamily="monospace"
                                     android:paddingVertical="8dp"
                                     android:text="00"
-                                    android:textColor="#EDF7F2"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="38sp"
                                     android:textStyle="bold" />
 
@@ -645,7 +654,7 @@
                                     android:focusable="true"
                                     android:gravity="center"
                                     android:text="▼"
-                                    android:textColor="#B7E7CE"
+                                    android:textColor="@color/voxa_text_primary"
                                     android:textSize="14sp" />
                             </LinearLayout>
                         </LinearLayout>
@@ -656,7 +665,7 @@
                             android:layout_marginTop="6dp"
                             android:gravity="center"
                             android:text="Tap any number to type exact time"
-                            android:textColor="#546B63"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="11sp" />
 
                         <!-- Frequently Used Timers Header + Add -->
@@ -672,7 +681,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_weight="1"
                                 android:text="Frequently used timers"
-                                android:textColor="#EDF7F2"
+                                android:textColor="@color/voxa_text_primary"
                                 android:textSize="15sp"
                                 android:textStyle="bold" />
 
@@ -685,7 +694,7 @@
                                 android:paddingHorizontal="8dp"
                                 android:paddingVertical="4dp"
                                 android:text="Add"
-                                android:textColor="#2E9E7E"
+                                android:textColor="@color/voxa_accent_text"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -699,7 +708,7 @@
                             android:gravity="center"
                             android:padding="18dp"
                             android:text="No saved timers yet. Tap Add to create one."
-                            android:textColor="#6B857C"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="13sp"
                             android:visibility="gone" />
 
@@ -716,7 +725,7 @@
                             android:layout_marginTop="14dp"
                             android:letterSpacing="0.12"
                             android:text="LABEL &amp; SOUND"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
@@ -730,8 +739,8 @@
                             android:imeOptions="actionDone"
                             android:paddingHorizontal="14dp"
                             android:singleLine="true"
-                            android:textColor="#EDF7F2"
-                            android:textColorHint="#546B63"
+                            android:textColor="@color/voxa_text_primary"
+                            android:textColorHint="@color/voxa_text_secondary"
                             android:textSize="14sp" />
 
                         <Button
@@ -739,11 +748,11 @@
                             android:layout_width="match_parent"
                             android:layout_height="48dp"
                             android:layout_marginTop="10dp"
-                            android:backgroundTint="#122420"
+                            android:backgroundTint="@color/voxa_card"
                             android:ellipsize="end"
                             android:maxLines="1"
                             android:text="♪ Sound: System Alarm Tone"
-                            android:textColor="#B7E7CE"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="13sp" />
                     </LinearLayout>
                 </ScrollView>
@@ -754,9 +763,9 @@
                     android:layout_height="56dp"
                     android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp"
-                    android:backgroundTint="#15574A"
+                    android:backgroundTint="@color/voxa_accent"
                     android:text="Start Timer"
-                    android:textColor="#EDF7F2"
+                    android:textColor="@color/voxa_accent_on"
                     android:textSize="16sp"
                     android:textStyle="bold" />
             </LinearLayout>
@@ -783,7 +792,7 @@
                     android:maxWidth="280dp"
                     android:paddingHorizontal="16dp"
                     android:paddingVertical="6dp"
-                    android:textColor="#EDF7F2"
+                    android:textColor="@color/voxa_text_primary"
                     android:textSize="13sp"
                     android:textStyle="bold"
                     android:visibility="gone" />
@@ -805,7 +814,7 @@
                     android:paddingHorizontal="22dp"
                     android:paddingVertical="10dp"
                     android:text="+ 1:00"
-                    android:textColor="#B7E7CE"
+                    android:textColor="@color/voxa_text_primary"
                     android:textSize="15sp"
                     android:textStyle="bold" />
 
@@ -821,7 +830,7 @@
                     android:paddingHorizontal="12dp"
                     android:paddingVertical="4dp"
                     android:text="♪ System Alarm Tone"
-                    android:textColor="#8FA9A0"
+                    android:textColor="@color/voxa_text_secondary"
                     android:textSize="12sp" />
 
                 <View
@@ -841,9 +850,9 @@
                         android:layout_height="56dp"
                         android:layout_marginEnd="10dp"
                         android:layout_weight="1"
-                        android:backgroundTint="#122420"
+                        android:backgroundTint="@color/voxa_card"
                         android:text="Reset"
-                        android:textColor="#E5A97C"
+                        android:textColor="@color/voxa_danger"
                         android:textSize="15sp"
                         android:textStyle="bold" />
 
@@ -852,16 +861,285 @@
                         android:layout_width="0dp"
                         android:layout_height="56dp"
                         android:layout_weight="1.4"
-                        android:backgroundTint="#15574A"
+                        android:backgroundTint="@color/voxa_accent"
                         android:text="Pause"
-                        android:textColor="#EDF7F2"
+                        android:textColor="@color/voxa_accent_on"
                         android:textSize="16sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Discipline Stats Tab -->
+        <!-- 4. NEW Soothe Tab (110+ Calm Melodies & Custom Playlists) -->
+        <LinearLayout
+            android:id="@+id/tabSootheContainer"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:orientation="vertical"
+            android:paddingHorizontal="24dp"
+            android:paddingTop="24dp"
+            android:paddingBottom="12dp"
+            android:visibility="gone">
+
+            <!-- Header -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Soothe"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/sootheSubtitleText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="110 calming melodies &amp; sleep playlists"
+                        android:textColor="@color/voxa_text_secondary"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/sootheNewPlaylistBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:text="+ Playlist"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Playlist Category Strip -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/soothePlaylistsRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Now Playing Bar (Visible once a track starts) -->
+            <LinearLayout
+                android:id="@+id/sootheNowPlayingCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_card"
+                android:orientation="vertical"
+                android:padding="14dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.12"
+                            android:text="NOW PLAYING"
+                            android:textColor="@color/voxa_accent_text"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/sootheNowTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Midnight Drift"
+                            android:textColor="@color/voxa_text_primary"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/sootheNowSubtitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Deep Sleep"
+                            android:textColor="@color/voxa_text_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/soothePlayPauseBtn"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="10dp"
+                        android:background="@drawable/bg_tab_active"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="❚❚"
+                        android:textColor="@color/voxa_accent_on"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/sootheStopBtn"
+                        android:layout_width="42dp"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_chip"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="■"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/sootheSleepTimerBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="5dp"
+                    android:text="Sleep Timer: Off"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Selected Playlist Subheader + Add Your Own Songs -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/soothePlaylistTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Deep Sleep"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/soothePlaylistCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="22 tracks"
+                        android:textColor="@color/voxa_text_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/sootheDeletePlaylistBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_chip"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="7dp"
+                    android:text="Delete"
+                    android:textColor="@color/voxa_danger"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/sootheAddSongsBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_tab_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="8dp"
+                    android:text="+ Add Songs"
+                    android:textColor="@color/voxa_accent_on"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Scrollable Tracks List -->
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_marginTop="10dp"
+                android:layout_weight="1"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="16dp">
+
+                    <TextView
+                        android:id="@+id/sootheEmptyTracksText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_card"
+                        android:gravity="center"
+                        android:padding="26dp"
+                        android:text="No songs in this playlist yet.\nTap '+ Add Songs' to add music from your phone."
+                        android:textColor="@color/voxa_text_secondary"
+                        android:textSize="13sp"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/sootheTracksContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </ScrollView>
+        </LinearLayout>
+
+        <!-- 5. Discipline Stats Tab -->
         <ScrollView
             android:id="@+id/tabStatsContainer"
             android:layout_width="match_parent"
@@ -874,7 +1152,9 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:padding="20dp">
+                android:paddingHorizontal="24dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="20dp">
 
                 <!-- Header -->
                 <LinearLayout
@@ -893,15 +1173,15 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Discipline"
-                            android:textColor="#EDF7F2"
-                            android:textSize="28sp"
+                            android:textColor="@color/voxa_text_primary"
+                            android:textSize="32sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Wake-up streaks &amp; snooze accountability"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="13sp" />
                     </LinearLayout>
 
@@ -915,7 +1195,7 @@
                         android:paddingHorizontal="12dp"
                         android:paddingVertical="7dp"
                         android:text="Reset"
-                        android:textColor="#E5A97C"
+                        android:textColor="@color/voxa_danger"
                         android:textSize="12sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -937,7 +1217,7 @@
                         android:background="@drawable/bg_tab_active"
                         android:gravity="center"
                         android:text="—"
-                        android:textColor="#EDF7F2"
+                        android:textColor="@color/voxa_accent_on"
                         android:textSize="36sp"
                         android:textStyle="bold" />
 
@@ -953,7 +1233,7 @@
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.12"
                             android:text="7-DAY GRADE"
-                            android:textColor="#2E9E7E"
+                            android:textColor="@color/voxa_accent_text"
                             android:textSize="10sp"
                             android:textStyle="bold" />
 
@@ -963,7 +1243,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:text="No Data Yet"
-                            android:textColor="#EDF7F2"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="19sp"
                             android:textStyle="bold" />
 
@@ -973,7 +1253,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Dismiss your first voice-locked alarm to start tracking."
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="12.5sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -999,7 +1279,7 @@
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.11"
                             android:text="CLEAN STREAK"
-                            android:textColor="#2E9E7E"
+                            android:textColor="@color/voxa_accent_text"
                             android:textSize="10sp"
                             android:textStyle="bold" />
 
@@ -1010,7 +1290,7 @@
                             android:layout_marginTop="6dp"
                             android:fontFamily="monospace"
                             android:text="0d"
-                            android:textColor="#EDF7F2"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="30sp"
                             android:textStyle="bold" />
 
@@ -1020,7 +1300,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Best: 0d"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
@@ -1038,7 +1318,7 @@
                             android:layout_height="wrap_content"
                             android:letterSpacing="0.11"
                             android:text="AVG DISMISS"
-                            android:textColor="#2E9E7E"
+                            android:textColor="@color/voxa_accent_text"
                             android:textSize="10sp"
                             android:textStyle="bold" />
 
@@ -1049,7 +1329,7 @@
                             android:layout_marginTop="6dp"
                             android:fontFamily="monospace"
                             android:text="—"
-                            android:textColor="#EDF7F2"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="30sp"
                             android:textStyle="bold" />
 
@@ -1059,7 +1339,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Fastest: —"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
                 </LinearLayout>
@@ -1085,7 +1365,7 @@
                             android:layout_weight="1"
                             android:letterSpacing="0.11"
                             android:text="LAST 7 DAYS"
-                            android:textColor="#2E9E7E"
+                            android:textColor="@color/voxa_accent_text"
                             android:textSize="10sp"
                             android:textStyle="bold" />
 
@@ -1093,7 +1373,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="● Clean   ● Snoozed   ● Rough"
-                            android:textColor="#6B857C"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="10sp" />
                     </LinearLayout>
 
@@ -1120,7 +1400,7 @@
                         android:layout_height="wrap_content"
                         android:letterSpacing="0.11"
                         android:text="ACCOUNTABILITY BREAKDOWN"
-                        android:textColor="#2E9E7E"
+                        android:textColor="@color/voxa_accent_text"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
@@ -1136,7 +1416,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Snoozes (7 Days)"
-                            android:textColor="#EDF7F2"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -1145,7 +1425,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
                             android:text="0"
-                            android:textColor="#B7E7CE"
+                            android:textColor="@color/voxa_accent_text"
                             android:textSize="15sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -1162,7 +1442,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Total Snoozes (All-Time)"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="13sp" />
 
                         <TextView
@@ -1171,7 +1451,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
                             android:text="0"
-                            android:textColor="#8FA9A0"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="14sp" />
                     </LinearLayout>
 
@@ -1179,7 +1459,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#172B26" />
+                        android:background="@color/voxa_border" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1192,7 +1472,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:text="Voice vs. Override"
-                            android:textColor="#EDF7F2"
+                            android:textColor="@color/voxa_text_primary"
                             android:textSize="14sp" />
 
                         <TextView
@@ -1201,7 +1481,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
                             android:text="0 voice • 0 override"
-                            android:textColor="#B7E7CE"
+                            android:textColor="@color/voxa_text_secondary"
                             android:textSize="12.5sp" />
                     </LinearLayout>
 
@@ -1209,7 +1489,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="8dp"
                         android:layout_marginTop="8dp"
-                        android:background="#122420"
+                        android:background="@color/voxa_surface"
                         android:orientation="horizontal">
 
                         <View
@@ -1217,21 +1497,21 @@
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="1"
-                            android:background="#2E9E7E" />
+                            android:background="@color/voxa_border" />
 
                         <View
                             android:id="@+id/stOverrideBarFill"
                             android:layout_width="0dp"
                             android:layout_height="match_parent"
                             android:layout_weight="0"
-                            android:background="#E5A97C" />
+                            android:background="@color/voxa_danger" />
                     </LinearLayout>
 
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#172B26" />
+                        android:background="@color/voxa_border" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -1249,14 +1529,14 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Caught Lacking"
-                                android:textColor="#EDF7F2"
+                                android:textColor="@color/voxa_text_primary"
                                 android:textSize="14sp" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Tapped &quot;Still in Bed&quot; on 15m check-in"
-                                android:textColor="#6B857C"
+                                android:textColor="@color/voxa_text_secondary"
                                 android:textSize="11sp" />
                         </LinearLayout>
 
@@ -1266,7 +1546,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="monospace"
                             android:text="0"
-                            android:textColor="#E5A97C"
+                            android:textColor="@color/voxa_danger"
                             android:textSize="16sp"
                             android:textStyle="bold" />
                     </LinearLayout>
@@ -1279,7 +1559,7 @@
                     android:layout_marginTop="18dp"
                     android:letterSpacing="0.12"
                     android:text="RECENT WAKE-UPS"
-                    android:textColor="#8FA9A0"
+                    android:textColor="@color/voxa_text_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
 
@@ -1292,7 +1572,7 @@
                     android:gravity="center"
                     android:padding="20dp"
                     android:text="No completed wake-ups recorded yet."
-                    android:textColor="#6B857C"
+                    android:textColor="@color/voxa_text_secondary"
                     android:textSize="13sp" />
 
                 <LinearLayout
@@ -1312,17 +1592,17 @@
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#172B26" />
+        android:background="@color/voxa_border" />
 
-    <!-- 4-Tab Bottom Navigation Bar -->
+    <!-- 5-Tab Bottom Navigation Bar -->
     <LinearLayout
         android:id="@+id/bottomNavBar"
         android:layout_width="match_parent"
-        android:layout_height="70dp"
-        android:background="#0A1311"
+        android:layout_height="72dp"
+        android:background="@color/voxa_surface"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="8dp">
+        android:paddingHorizontal="6dp">
 
         <LinearLayout
             android:id="@+id/navAlarm"
@@ -1336,14 +1616,14 @@
 
             <FrameLayout
                 android:id="@+id/navAlarmPill"
-                android:layout_width="54dp"
+                android:layout_width="48dp"
                 android:layout_height="30dp"
                 android:background="@drawable/bg_tab_active">
 
                 <ImageView
                     android:id="@+id/navAlarmIcon"
-                    android:layout_width="21dp"
-                    android:layout_height="21dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="Alarm"
                     android:src="@drawable/ic_tab_alarm" />
@@ -1355,8 +1635,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Alarm"
-                android:textColor="#EDF7F2"
-                android:textSize="11sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -1372,13 +1652,13 @@
 
             <FrameLayout
                 android:id="@+id/navStopwatchPill"
-                android:layout_width="54dp"
+                android:layout_width="48dp"
                 android:layout_height="30dp">
 
                 <ImageView
                     android:id="@+id/navStopwatchIcon"
-                    android:layout_width="21dp"
-                    android:layout_height="21dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="Stopwatch"
                     android:src="@drawable/ic_tab_stopwatch" />
@@ -1390,8 +1670,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Stopwatch"
-                android:textColor="#6B857C"
-                android:textSize="11sp" />
+                android:textColor="@color/voxa_text_secondary"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -1406,13 +1686,13 @@
 
             <FrameLayout
                 android:id="@+id/navTimerPill"
-                android:layout_width="54dp"
+                android:layout_width="48dp"
                 android:layout_height="30dp">
 
                 <ImageView
                     android:id="@+id/navTimerIcon"
-                    android:layout_width="21dp"
-                    android:layout_height="21dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="Timer"
                     android:src="@drawable/ic_tab_timer" />
@@ -1424,8 +1704,42 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Timer"
-                android:textColor="#6B857C"
-                android:textSize="11sp" />
+                android:textColor="@color/voxa_text_secondary"
+                android:textSize="10.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/navSoothe"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:id="@+id/navSoothePill"
+                android:layout_width="48dp"
+                android:layout_height="30dp">
+
+                <ImageView
+                    android:id="@+id/navSootheIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Soothe"
+                    android:src="@drawable/ic_tab_soothe" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/navSootheLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:text="Soothe"
+                android:textColor="@color/voxa_text_secondary"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
         <LinearLayout
@@ -1440,13 +1754,13 @@
 
             <FrameLayout
                 android:id="@+id/navStatsPill"
-                android:layout_width="54dp"
+                android:layout_width="48dp"
                 android:layout_height="30dp">
 
                 <ImageView
                     android:id="@+id/navStatsIcon"
-                    android:layout_width="21dp"
-                    android:layout_height="21dp"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
                     android:layout_gravity="center"
                     android:contentDescription="Stats"
                     android:src="@drawable/ic_tab_stats" />
@@ -1458,8 +1772,8 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text="Stats"
-                android:textColor="#6B857C"
-                android:textSize="11sp" />
+                android:textColor="@color/voxa_text_secondary"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
     </LinearLayout>

@@ -13,6 +13,7 @@ import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.animation.DecelerateInterpolator
+import androidx.core.content.ContextCompat
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.pow
@@ -71,12 +72,10 @@ class CurvedWheelPickerView @JvmOverloads constructor(
     private val arcLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.2f * dp
-        color = 0xFF1B322C.toInt()
     }
 
     private val accentDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
-        color = 0xFF2E9E7E.toInt()
     }
 
     private val arcPath = Path()
@@ -113,6 +112,11 @@ class CurvedWheelPickerView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (width == 0 || height == 0) return
 
+        val primaryColor = ContextCompat.getColor(context, R.color.voxa_text_primary)
+        val secondaryColor = ContextCompat.getColor(context, R.color.voxa_text_secondary)
+        arcLinePaint.color = ContextCompat.getColor(context, R.color.voxa_border)
+        accentDotPaint.color = ThemePrefs.getAccentColor(context)
+
         val centerY = height / 2f
         val spacing = itemSpacingPx()
         val innerPadding = (width * 0.25f).coerceIn(36f * dp, 56f * dp)
@@ -137,7 +141,7 @@ class CurvedWheelPickerView @JvmOverloads constructor(
         canvas.drawPath(arcPath, arcLinePaint)
 
         val dotX = innerAnchorX + curveDirection * (rimOffset + 4f * dp)
-        canvas.drawCircle(dotX, centerY, 3.2f * dp, accentDotPaint)
+        canvas.drawCircle(dotX, centerY, 3.6f * dp, accentDotPaint)
 
         val baseIndex = scrollOffset.roundToInt()
         for (offset in -4..4) {
@@ -166,7 +170,7 @@ class CurvedWheelPickerView @JvmOverloads constructor(
 
             textPaint.textSize = sizeSp * sp
             textPaint.typeface = if (absDelta < 0.45f) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-            textPaint.color = if (absDelta < 0.45f) 0xFFEDF7F2.toInt() else 0xFF8FA9A0.toInt()
+            textPaint.color = if (absDelta < 0.45f) primaryColor else secondaryColor
             textPaint.alpha = alpha
 
             val value = minValue + wrapIndex(idx)
@@ -243,9 +247,7 @@ class CurvedWheelPickerView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    override fun performClick(): Boolean {
-        return super.performClick()
-    }
+    override fun performClick(): Boolean = super.performClick()
 
     private fun animateToOffset(target: Float, durationMs: Long) {
         snapAnimator?.cancel()

@@ -1,58 +1,35 @@
-# Voxa
+# Voxa — Voice-Locked Alarm & Discipline Clock
 
-Offline Android alarm clock, stopwatch, timer, and wake-up accountability app written in Kotlin. Alarms stay locked until you speak your saved wake-up phrase, backed by local discipline tracking and an alternating English/Hinglish roast engine.
+[![VirusTotal Scan](https://img.shields.io/badge/VirusTotal-Scan%20Report-394EFF?style=for-the-badge&logo=virustotal&logoColor=white)](PASTE_YOUR_VIRUSTOTAL_REPORT_URL_HERE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-C8E61E?style=for-the-badge)](LICENSE)
+
+Voxa is a 100% offline Android alarm clock and wake-up discipline app built in Kotlin. Instead of letting you blindly dismiss alarms in your sleep, Voxa requires you to speak a saved wake-up phrase (with fuzzy speech matching) to turn the alarm off.
 
 ## Features
 
-- **Voice-Locked Alarms** — Requires speaking your configured wake-up phrase (`SpeechRecognizer`, 72% match threshold) to dismiss a ringing alarm.
-- **Power Nap Presets** — One-tap `20m`, `45m`, and `90m` voice-locked nap alarms from the home tab.
-- **Limited Micro-Snooze & Override** — Up to 3 snoozes per alarm via volume buttons, tap, or multi-directional drag circle, plus a no-paste typing Emergency Override with a 25-second pause window.
-- **Stopwatch & Lap Timing** — Custom `Canvas` sweep dial with centisecond timing, split/total lap history, and `FAST` / `SLOW` lap badges.
-- **Timer & Custom Presets** — Countdown dial with `+1:00` extend, custom sound selection (system tones, chime, vibrate-only, or MP3/WAV audio file), and vertical preset cards saved locally (tap to load, long-press to start immediately).
-- **Discipline Stats** — Tracks clean wake-up streaks, 7-day color-coded history, average and fastest dismiss speed, snooze counts, Voice vs. Override split, "Still in Bed" relapses, and a rolling 7-day grade (`S` to `F`).
-- **Alternating Roast Engine** — 150 lines (100 English + 50 Hinglish) across morning wake-ups, 15-minute check-ins (`I'm Up` / `Still in Bed`), daytime reality checks, and an 11 PM bedtime nudge. Uses separate shuffle bags per category and language to cycle 1 English → 1 Hinglish without immediate repeats. Adjustable levels: `BRUTAL`, `SARCASTIC`, `FRIENDLY`, and `OFF`.
+* **Voice-Locked Alarms:** Record a rotating pool of wake-up phrases and dismiss alarms by speaking them aloud. Includes a Quiet Emergency Override (typed challenge) when you cannot speak.
+* **1-Tap Power Nap:** Quick 20m, 45m, and 90m voice-locked nap alarms.
+* **Smart Alarm Controls:** Configurable Ring Duration, Gradual Alarm Volume ramping, Button vs. Gesture snooze modes, Micro-Snooze (max 3), and 12h/24h time format.
+* **Soothe (Sleep & Focus Audio):** 105+ offline synthesized soundscapes and melodies (Lo-Fi Chords, Kalimba, Rain & Thunder, Ocean Surf, Campfire, Tibetan Bowls, Bamboo Flute, Alpha Focus) with an interactive player, SeekBar, sleep timer, custom playlists, and local MP3 import.
+* **Stopwatch & Timer:** Custom analog-style dials, lap splits (fastest/slowest badges), and reusable timer presets.
+* **Wake-Up Discipline Stats:** Tracks 7-day grades (S–F), clean streaks, average dismiss speed, snooze counts, and sarcastic/friendly check-in notifications.
+* **Customizable Theme:** Matte Charcoal Dark mode, Warm Light mode, Auto system theme, and a custom RGB UI accent color picker.
 
-## Screenshots
+## Security & Verification
 
-| Alarm | Stopwatch | Timer | Stats |
-| :---: | :---: | :---: | :---: |
-| ![Alarm](screenshots/alarm.jpeg) | ![Stopwatch](screenshots/stopwatch.jpeg) | ![Timer](screenshots/timer.jpeg) | ![Stats](screenshots/stats.jpeg) |
+* **VirusTotal Scan Report (v1.1):** [View full VirusTotal report](https://www.virustotal.com/gui/file/ee3cdd11208f3e12d08c2913ddd9ae67a12cbde2e6e72d019143803bfd3e9650?nocache=1)
+* **Note on Sideloaded APK Warnings:** Because Voxa is distributed directly via GitHub Releases with a self-signed certificate (not Google Play) and uses alarm/microphone permissions (`RECORD_AUDIO`, `USE_FULL_SCREEN_INTENT`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`), some OEM security scanners may occasionally flag it as an unknown app. The entire codebase is open source—you can inspect every file in this repository or compile the APK yourself directly from source.
 
-## Download & Install
+## Privacy
 
-Grab **`Voxa-v1.0.apk`** from the **Releases** section on the right side of this repository.
+Voxa runs completely offline on-device with zero ads, zero accounts, and zero cloud tracking. Microphone access is used strictly while holding the speak button to verify your wake-up phrase.
 
-1. Download the APK on your Android device and tap it to install (allow *Install unknown apps* if prompted).
-2. Open Voxa, record at least one wake-up phrase in **Settings**, and grant **Microphone**, **Notifications**, **Full-Screen Alarm**, and **Display Over Apps** permissions so alarms can launch reliably over the lock screen.
+## Building from Source
 
-### Note on Security Warnings
+1. Clone the repository and open it in **Android Studio**.
+2. Sync Gradle and run on an Android device (API 26+).
+3. To generate a release APK, use **Build → Generate Signed App Bundle / APK** with your own `.jks` keystore.
 
-Because Voxa is a sideloaded indie APK (not distributed through the Play Store) and requests microphone, full-screen intent, and overlay permissions for alarm dismissal, Google Play Protect or built-in device scanners (such as Realme/Oppo Phone Manager) may flag it as unrecognized or risky. After verifying that the file came from this repository's official Releases page, tap **More details → Install anyway** or **Ignore** to proceed. All alarms, presets, roast history, and stats stay local on your device—no account, analytics, or backend server is used—and the full source code is available right here to inspect.
-[![VirusTotal Scan][https://www.virustotal.com/gui/file/abc88258c58799a4e46f388ea57a21caaa1951a8d701a353e9d7accb034a81cb](https://www.virustotal.com/gui/file/abc88258c58799a4e46f388ea57a21caaa1951a8d701a353e9d7accb034a81cb)
+## License
 
-## Tech Stack
-
-- **Language:** Kotlin
-- **UI:** Android XML layouts (dark emerald palette: `#070C0B`, `#15574A`, `#2E9E7E`) and custom `Canvas` views
-- **Android APIs:** `AlarmManager` (exact wake-ups), foreground `Service`, `SpeechRecognizer` (`en-IN`), `NotificationCompat` (`BigTextStyle`), `RingtoneManager` & Storage Access Framework (`OpenDocument`)
-- **Persistence:** Offline `SharedPreferences` with JSON serialization (`org.json`)
-
-## Project Structure
-
-- `MainActivity.kt` — 4-tab dashboard host (Alarm, Power Nap, Stopwatch, Timer, Discipline Stats)
-- `AlarmRingActivity.kt` — Lock-screen voice verification, snooze controls, and Emergency Override
-- `AlarmHelper.kt` & `AlarmService.kt` — Alarm scheduling, phrase matching, and foreground ringing service
-- `AlarmEditorActivity.kt` — Alarm creation and editing
-- `TimerHelper.kt`, `TimerService.kt`, `TimerReceiver.kt` — Countdown state, presets, and audio alerts
-- `StopwatchDialView.kt`, `TimerDialView.kt`, `SlideToSnoozeView.kt` — Custom `Canvas` UI components
-- `StatsHelper.kt` — Offline wake-up logging, streaks, and 7-day grading
-- `RoastLibrary.kt`, `RoastHelper.kt`, `RoastReceiver.kt` — 150-roast alternating shuffle-bag engine and scheduled check-ins
-- `SettingsActivity.kt` — Wake-up phrase management, snooze mode, and roast intensity
-
-## Build From Source
-
-1. Clone this repository and open the folder in **Android Studio**.
-2. Wait for **Gradle Sync** to finish.
-3. Connect a physical Android device (microphone recognition and lock-screen alarm behavior are best tested on real hardware) and click **Run**.
-
-**Package ID:** `com.aditya.Voxa`
+MIT License

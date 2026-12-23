@@ -38,6 +38,7 @@ import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -49,10 +50,13 @@ class MainActivity : AppCompatActivity() {
         const val TAB_ALARM = 0
         const val TAB_STOPWATCH = 1
         const val TAB_TIMER = 2
-        const val TAB_STATS = 3
+        const val TAB_SOOTHE = 3
+        const val TAB_STATS = 4
 
         const val EXTRA_OPEN_TAB = "extra_open_tab"
         private const val POWER_NAP_PREFIX = "Power Nap"
+        private const val PREFS_ONBOARDING = "voxa_onboarding_prefs"
+        private const val KEY_SPECIAL_PERMS_PROMPTED = "special_perms_prompted_v2"
     }
 
     private data class LapEntry(
@@ -106,6 +110,23 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tmResetBtn: Button
     private lateinit var tmPauseResumeBtn: Button
 
+    // Soothe Tab Views
+    private lateinit var sootheSubtitleText: TextView
+    private lateinit var sootheNewPlaylistBtn: TextView
+    private lateinit var sootheAddSongsBtn: TextView
+    private lateinit var soothePlaylistsRow: LinearLayout
+    private lateinit var sootheNowPlayingCard: LinearLayout
+    private lateinit var sootheNowTitle: TextView
+    private lateinit var sootheNowSubtitle: TextView
+    private lateinit var sootheSleepTimerBtn: TextView
+    private lateinit var soothePlayPauseBtn: TextView
+    private lateinit var sootheStopBtn: TextView
+    private lateinit var soothePlaylistTitle: TextView
+    private lateinit var soothePlaylistCount: TextView
+    private lateinit var sootheDeletePlaylistBtn: TextView
+    private lateinit var sootheEmptyTracksText: TextView
+    private lateinit var sootheTracksContainer: LinearLayout
+
     // Discipline Stats Tab Views
     private lateinit var stResetBtn: TextView
     private lateinit var stGradeBadge: TextView
@@ -125,7 +146,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var stEmptyRecentText: TextView
     private lateinit var stRecentContainer: LinearLayout
 
-    // 4-Tab Containers & Bottom Nav
+    // 5-Tab Containers & Bottom Nav
     private lateinit var tabContainers: List<View>
     private lateinit var navButtons: List<LinearLayout>
     private lateinit var navPills: List<FrameLayout>
@@ -147,11 +168,17 @@ class MainActivity : AppCompatActivity() {
     private var setupSeconds: Int = 0
     private var selectedPresetId: Long = -1L
 
+    // Soothe State
+    private val sootheEngine = SoothePlayerEngine()
+    private lateinit var soothePlayerSheet: SoothePlayerSheet
+    private var selectedSoothePlaylistId: String = SootheHelper.PLAYLIST_LOFI_MELODIES
+
     private val handler = Handler(Looper.getMainLooper())
 
     private val countdownTicker = object : Runnable {
         override fun run() {
             refreshUi()
+            if (activeTabIndex == TAB_SOOTHE) updateSootheNowPlaying()
             handler.postDelayed(this, 30_000L)
         }
     }
@@ -180,7 +207,37 @@ class MainActivity : AppCompatActivity() {
 
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { }
+    ) {
+        promptFullScreenPermissionIfNeeded(force = true)
+    }
+
+    private val sootheSongsLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isEmpty()) return@registerForActivityResult
+        var addedCount = 0
+        for (uri in uris) {
+            try {
+                contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            } catch (_: SecurityException) {
+            }
+            val displayName = resolveAudioDisplayName(uri)
+            SootheHelper.addUserTrack(
+                context = this,
+                playlistId = selectedSoothePlaylistId,
+                title = displayName,
+                uriString = uri.toString()
+            )
+            addedCount++
+        }
+        val playlistName = SootheHelper.getAllPlaylists(this)
+            .firstOrNull { it.id == selectedSoothePlaylistId }?.title ?: "playlist"
+        renderSootheTab()
+        Toast.makeText(this, "Added $addedCount song(s) to $playlistName", Toast.LENGTH_SHORT).show()
+    }
 
     private val timerSystemRingtoneLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -225,7 +282,54 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, "Timer audio set: $fileName", Toast.LENGTH_SHORT).show()
     }
 
+    // --- Dynamic Theme & Custom Accent Helpers ---
+
+    private fun c(resId: Int): Int = ContextCompat.getColor(this, resId)
+
+    private fun accentColor(): Int = ThemePrefs.getAccentColor(this)
+
+    private fun onAccentColor(): Int = ThemePrefs.getOnAccentColor(this)
+
+    private fun accentTextColor(): Int = ThemePrefs.getAccentTextColor(this)
+
+    private fun isDarkMode(): Boolean = ThemePrefs.isDarkMode(this)
+
+    private fun amberColor(): Int = c(R.color.voxa_warning_text)
+
+    private fun amberFillColor(): Int = c(R.color.voxa_warning_bg)
+
+    private fun coralColor(): Int = c(R.color.voxa_danger)
+
+    private fun coralFillColor(): Int =
+        if (isDarkMode()) 0xFF3B1B1B.toInt() else 0xFFFCE4E4.toInt()
+
+    private fun disabledTextColor(): Int =
+        if (isDarkMode()) 0xFF55544E.toInt() else 0xFFA29F95.toInt()
+
+    private fun makeRoundedDrawable(
+        fillColor: Int,
+        strokeColor: Int = fillColor,
+        radiusDp: Float = 16f,
+        strokeDp: Float = 1f
+    ): GradientDrawable {
+        val dp = resources.displayMetrics.density
+        return GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusDp * dp
+            setColor(fillColor)
+            if (strokeDp > 0f) {
+                setStroke((strokeDp * dp).toInt().coerceAtLeast(1), strokeColor)
+            }
+        }
+    }
+
+    private fun showStyledDialog(dialog: AlertDialog) {
+        dialog.show()
+        ThemePrefs.styleDialog(this, dialog)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePrefs.applySavedTheme(this)
         super.onCreate(savedInstanceState)
 
         if (AlarmService.isRinging) {
@@ -236,7 +340,13 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_main)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main)) { v, insets ->
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !isDarkMode()
+            isAppearanceLightNavigationBars = !isDarkMode()
+        }
+
+        val rootView = findViewById<View>(R.id.main)
+        ViewCompat.setOnApplyWindowInsetsListener(rootView) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
@@ -287,6 +397,23 @@ class MainActivity : AppCompatActivity() {
         tmResetBtn = findViewById(R.id.tmResetBtn)
         tmPauseResumeBtn = findViewById(R.id.tmPauseResumeBtn)
 
+        // Bind Soothe Tab Views
+        sootheSubtitleText = findViewById(R.id.sootheSubtitleText)
+        sootheNewPlaylistBtn = findViewById(R.id.sootheNewPlaylistBtn)
+        sootheAddSongsBtn = findViewById(R.id.sootheAddSongsBtn)
+        soothePlaylistsRow = findViewById(R.id.soothePlaylistsRow)
+        sootheNowPlayingCard = findViewById(R.id.sootheNowPlayingCard)
+        sootheNowTitle = findViewById(R.id.sootheNowTitle)
+        sootheNowSubtitle = findViewById(R.id.sootheNowSubtitle)
+        sootheSleepTimerBtn = findViewById(R.id.sootheSleepTimerBtn)
+        soothePlayPauseBtn = findViewById(R.id.soothePlayPauseBtn)
+        sootheStopBtn = findViewById(R.id.sootheStopBtn)
+        soothePlaylistTitle = findViewById(R.id.soothePlaylistTitle)
+        soothePlaylistCount = findViewById(R.id.soothePlaylistCount)
+        sootheDeletePlaylistBtn = findViewById(R.id.sootheDeletePlaylistBtn)
+        sootheEmptyTracksText = findViewById(R.id.sootheEmptyTracksText)
+        sootheTracksContainer = findViewById(R.id.sootheTracksContainer)
+
         // Bind Discipline Stats Tab Views
         stResetBtn = findViewById(R.id.stResetBtn)
         stGradeBadge = findViewById(R.id.stGradeBadge)
@@ -306,36 +433,48 @@ class MainActivity : AppCompatActivity() {
         stEmptyRecentText = findViewById(R.id.stEmptyRecentText)
         stRecentContainer = findViewById(R.id.stRecentContainer)
 
-        // Bind 4-Tab Navigation
+        // Bind 5-Tab Navigation
         tabContainers = listOf(
             findViewById(R.id.tabAlarmContainer),
             findViewById(R.id.tabStopwatchContainer),
             findViewById(R.id.tabTimerContainer),
+            findViewById(R.id.tabSootheContainer),
             findViewById(R.id.tabStatsContainer)
         )
         navButtons = listOf(
             findViewById(R.id.navAlarm),
             findViewById(R.id.navStopwatch),
             findViewById(R.id.navTimer),
+            findViewById(R.id.navSoothe),
             findViewById(R.id.navStats)
         )
         navPills = listOf(
             findViewById(R.id.navAlarmPill),
             findViewById(R.id.navStopwatchPill),
             findViewById(R.id.navTimerPill),
+            findViewById(R.id.navSoothePill),
             findViewById(R.id.navStatsPill)
         )
         navIcons = listOf(
             findViewById(R.id.navAlarmIcon),
             findViewById(R.id.navStopwatchIcon),
             findViewById(R.id.navTimerIcon),
+            findViewById(R.id.navSootheIcon),
             findViewById(R.id.navStatsIcon)
         )
         navLabels = listOf(
             findViewById(R.id.navAlarmLabel),
             findViewById(R.id.navStopwatchLabel),
             findViewById(R.id.navTimerLabel),
+            findViewById(R.id.navSootheLabel),
             findViewById(R.id.navStatsLabel)
+        )
+
+        alertBanner.background = makeRoundedDrawable(
+            fillColor = c(R.color.voxa_warning_bg),
+            strokeColor = amberColor(),
+            radiusDp = 14f,
+            strokeDp = 1f
         )
 
         navButtons.forEachIndexed { index, btn ->
@@ -347,7 +486,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Power Nap 1-Tap Voice-Locked Controls
+        // Power Nap Controls
         nap20Btn.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             schedulePowerNap(20)
@@ -380,13 +519,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Stats Reset Button
+        setupSootheControls()
+
         stResetBtn.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             showResetStatsDialog()
         }
 
-        // Timer Controls
         setupTimerControls()
 
         RoastHelper.ensureBedtimeNudgeScheduled(this)
@@ -395,10 +534,8 @@ class MainActivity : AppCompatActivity() {
         settingsBtn.setOnClickListener { openSettings() }
 
         alertBanner.setOnClickListener {
-            when {
-                !hasFullScreenPermission() -> openFullScreenSettings()
-                !hasOverlayPermission() -> openOverlaySettings()
-                !AlarmHelper.hasAnyPhrase(this) -> openSettings()
+            if (!AlarmHelper.hasAnyPhrase(this)) {
+                openSettings()
             }
         }
 
@@ -416,6 +553,7 @@ class MainActivity : AppCompatActivity() {
             ?: if (TimerService.isRinging) TAB_TIMER else TAB_ALARM
 
         selectTab(initialTab, animate = false)
+        applyDynamicAccentColors()
         refreshUi()
         updateStopwatchControls()
         updateStopwatchDial()
@@ -424,7 +562,34 @@ class MainActivity : AppCompatActivity() {
         renderTimerPresetsList()
         updateTimerToneLabels()
         syncTimerUi()
+        renderSootheTab()
         renderStatsTab()
+    }
+
+    private fun applyDynamicAccentColors() {
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        val accentText = accentTextColor()
+
+        for (i in navButtons.indices) {
+            if (i == activeTabIndex) {
+                navPills[i].background = makeRoundedDrawable(accent, accent, 16f, 0f)
+                navIcons[i].setColorFilter(onAccent)
+            }
+        }
+
+        tmMinValText.setTextColor(accentText)
+        tmAddPresetBtn.setTextColor(accentText)
+        tmStartBtn.backgroundTintList = ColorStateList.valueOf(accent)
+        tmStartBtn.setTextColor(onAccent)
+
+        sootheAddSongsBtn.background = makeRoundedDrawable(accent, accent, 16f, 0f)
+        sootheAddSongsBtn.setTextColor(onAccent)
+        soothePlayPauseBtn.background = makeRoundedDrawable(accent, accent, 16f, 0f)
+        soothePlayPauseBtn.setTextColor(onAccent)
+
+        stopwatchDial.invalidate()
+        timerDial.invalidate()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -439,8 +604,10 @@ class MainActivity : AppCompatActivity() {
     private fun selectTab(index: Int, animate: Boolean) {
         activeTabIndex = index
 
-        val activeColor = 0xFFEDF7F2.toInt()
-        val inactiveColor = 0xFF6B857C.toInt()
+        val accent = accentColor()
+        val activeIconColor = onAccentColor()
+        val activeLabelColor = c(R.color.voxa_text_primary)
+        val inactiveColor = c(R.color.voxa_text_secondary)
 
         tabContainers.forEachIndexed { i, container ->
             if (i == index) {
@@ -459,9 +626,9 @@ class MainActivity : AppCompatActivity() {
         for (i in navButtons.indices) {
             val isSelected = i == index
             if (isSelected) {
-                navPills[i].setBackgroundResource(R.drawable.bg_tab_active)
-                navIcons[i].setColorFilter(activeColor)
-                navLabels[i].setTextColor(activeColor)
+                navPills[i].background = makeRoundedDrawable(accent, accent, 16f, 0f)
+                navIcons[i].setColorFilter(activeIconColor)
+                navLabels[i].setTextColor(activeLabelColor)
                 navLabels[i].typeface = Typeface.DEFAULT_BOLD
             } else {
                 navPills[i].background = null
@@ -490,9 +657,396 @@ class MainActivity : AppCompatActivity() {
             handler.removeCallbacks(timerTicker)
         }
 
+        if (activeTabIndex == TAB_SOOTHE) {
+            renderSootheTab()
+        }
+
         if (activeTabIndex == TAB_STATS) {
             renderStatsTab()
         }
+    }
+
+    // --- Soothe ---
+
+    private fun setupSootheControls() {
+        soothePlayerSheet = SoothePlayerSheet(
+            context = this,
+            engine = sootheEngine,
+            onPrevTrack = { playTrackInCurrentPlaylist(delta = -1) },
+            onNextTrack = { playTrackInCurrentPlaylist(delta = 1) },
+            onSleepTimerClick = { showSootheSleepTimerDialog() }
+        )
+
+        sootheEngine.onStateChanged = {
+            updateSootheNowPlaying()
+            renderSootheTracksOnly()
+            soothePlayerSheet.syncUi()
+        }
+        sootheEngine.onTrackFinished = {
+            playTrackInCurrentPlaylist(delta = 1)
+        }
+
+        sootheNowPlayingCard.setOnClickListener {
+            if (sootheEngine.currentTrack != null) {
+                soothePlayerSheet.show()
+            }
+        }
+
+        sootheNewPlaylistBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            showCreatePlaylistDialog()
+        }
+
+        sootheAddSongsBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            sootheSongsLauncher.launch(arrayOf("audio/*"))
+        }
+
+        sootheDeletePlaylistBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            confirmDeleteCurrentPlaylist()
+        }
+
+        soothePlayPauseBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            sootheEngine.togglePlayPause(this)
+        }
+
+        sootheStopBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            sootheEngine.stop()
+            soothePlayerSheet.dismiss()
+            sootheNowPlayingCard.visibility = View.GONE
+            renderSootheTracksOnly()
+        }
+
+        sootheSleepTimerBtn.setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+            showSootheSleepTimerDialog()
+        }
+    }
+
+    private fun renderSootheTab() {
+        val playlists = SootheHelper.getAllPlaylists(this)
+        if (playlists.none { it.id == selectedSoothePlaylistId }) {
+            selectedSoothePlaylistId = SootheHelper.PLAYLIST_LOFI_MELODIES
+        }
+
+        val totalCount = SootheHelper.getTotalTrackCount(this)
+        sootheSubtitleText.text = "$totalCount calming tracks • Tap any track to open player"
+
+        val dp = resources.displayMetrics.density
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        soothePlaylistsRow.removeAllViews()
+
+        for (pl in playlists) {
+            val isSelected = pl.id == selectedSoothePlaylistId
+            val chip = TextView(this).apply {
+                text = pl.title
+                textSize = 13f
+                typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+                setTextColor(if (isSelected) onAccent else c(R.color.voxa_text_primary))
+                background = makeRoundedDrawable(
+                    fillColor = if (isSelected) accent else c(R.color.voxa_card),
+                    strokeColor = if (isSelected) accent else c(R.color.voxa_border),
+                    radiusDp = 20f
+                )
+                setPadding((14 * dp).toInt(), (9 * dp).toInt(), (14 * dp).toInt(), (9 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = (8 * dp).toInt()
+                }
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    selectedSoothePlaylistId = pl.id
+                    renderSootheTab()
+                }
+            }
+            soothePlaylistsRow.addView(chip)
+        }
+
+        val activePlaylist = playlists.first { it.id == selectedSoothePlaylistId }
+        soothePlaylistTitle.text = activePlaylist.title
+        sootheDeletePlaylistBtn.visibility = if (activePlaylist.isCustom) View.VISIBLE else View.GONE
+
+        updateSootheNowPlaying()
+        renderSootheTracksOnly()
+    }
+
+    private fun renderSootheTracksOnly() {
+        val playlists = SootheHelper.getAllPlaylists(this)
+        val activePlaylist = playlists.firstOrNull { it.id == selectedSoothePlaylistId }
+        val tracks = SootheHelper.getTracksForPlaylist(this, selectedSoothePlaylistId)
+        soothePlaylistCount.text = "${tracks.size} track${if (tracks.size == 1) "" else "s"}"
+        sootheTracksContainer.removeAllViews()
+
+        val dp = resources.displayMetrics.density
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        val accentText = accentTextColor()
+
+        if (activePlaylist != null && activePlaylist.youtubeSearchQuery.isNotBlank()) {
+            val ytCard = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = makeRoundedDrawable(c(R.color.voxa_surface), c(R.color.voxa_border), 14f)
+                setPadding((14 * dp).toInt(), (11 * dp).toInt(), (14 * dp).toInt(), (11 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = (10 * dp).toInt()
+                }
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    openYouTubeMix(activePlaylist.youtubeSearchQuery)
+                }
+            }
+
+            val ytText = TextView(this).apply {
+                text = "▶  Explore \"${activePlaylist.title}\" mixes on YouTube"
+                textSize = 12.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(accentText)
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val ytArrow = TextView(this).apply {
+                text = "↗"
+                textSize = 15f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(c(R.color.voxa_text_secondary))
+            }
+            ytCard.addView(ytText)
+            ytCard.addView(ytArrow)
+            sootheTracksContainer.addView(ytCard)
+        }
+
+        if (tracks.isEmpty()) {
+            sootheEmptyTracksText.visibility = View.VISIBLE
+            return
+        }
+        sootheEmptyTracksText.visibility = View.GONE
+
+        val playingId = sootheEngine.currentTrack?.id
+        val isPlayingNow = sootheEngine.isPlaying
+
+        for (track in tracks) {
+            val isCurrent = track.id == playingId
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = makeRoundedDrawable(
+                    fillColor = if (isCurrent) c(R.color.voxa_surface) else c(R.color.voxa_card),
+                    strokeColor = if (isCurrent) accent else c(R.color.voxa_border),
+                    radiusDp = 15f,
+                    strokeDp = if (isCurrent) 1.6f else 1f
+                )
+                setPadding((14 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = (8 * dp).toInt()
+                }
+                setOnClickListener {
+                    it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                    if (!isCurrent) {
+                        sootheEngine.play(this@MainActivity, track)
+                    } else if (!sootheEngine.isPlaying) {
+                        sootheEngine.togglePlayPause(this@MainActivity)
+                    }
+                    soothePlayerSheet.show()
+                }
+            }
+
+            val badge = TextView(this).apply {
+                text = if (isCurrent && isPlayingNow) "❚❚" else track.iconGlyph
+                textSize = if (isCurrent && isPlayingNow) 12f else 15f
+                typeface = Typeface.DEFAULT_BOLD
+                gravity = Gravity.CENTER
+                setTextColor(if (isCurrent) onAccent else c(R.color.voxa_text_primary))
+                background = makeRoundedDrawable(
+                    fillColor = if (isCurrent) accent else c(R.color.voxa_surface),
+                    strokeColor = if (isCurrent) accent else c(R.color.voxa_border),
+                    radiusDp = 19f
+                )
+                layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()).apply {
+                    marginEnd = (12 * dp).toInt()
+                }
+            }
+
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+            }
+
+            val titleView = TextView(this).apply {
+                text = track.title
+                textSize = 14.5f
+                typeface = Typeface.DEFAULT_BOLD
+                maxLines = 1
+                setTextColor(if (isCurrent) accentText else c(R.color.voxa_text_primary))
+            }
+
+            val subView = TextView(this).apply {
+                text = track.subtitle
+                textSize = 11.5f
+                maxLines = 1
+                setPadding(0, (2 * dp).toInt(), 0, 0)
+                setTextColor(c(R.color.voxa_text_secondary))
+            }
+
+            textCol.addView(titleView)
+            textCol.addView(subView)
+
+            row.addView(badge)
+            row.addView(textCol)
+
+            if (!track.isUserAudio && track.durationSec > 0) {
+                val durView = TextView(this).apply {
+                    val m = track.durationSec / 60
+                    val s = track.durationSec % 60
+                    text = String.format(Locale.US, "%d:%02d", m, s)
+                    textSize = 11.5f
+                    typeface = Typeface.MONOSPACE
+                    setTextColor(c(R.color.voxa_text_secondary))
+                    setPadding((8 * dp).toInt(), 0, (4 * dp).toInt(), 0)
+                }
+                row.addView(durView)
+            }
+
+            if (track.isUserAudio) {
+                val removeBtn = TextView(this).apply {
+                    text = "✕"
+                    textSize = 14f
+                    setTextColor(c(R.color.voxa_text_secondary))
+                    setPadding((10 * dp).toInt(), (6 * dp).toInt(), (4 * dp).toInt(), (6 * dp).toInt())
+                    setOnClickListener {
+                        if (sootheEngine.currentTrack?.id == track.id) {
+                            sootheEngine.stop()
+                            soothePlayerSheet.dismiss()
+                        }
+                        SootheHelper.removeUserTrack(this@MainActivity, track.id)
+                        renderSootheTab()
+                    }
+                }
+                row.addView(removeBtn)
+            }
+
+            sootheTracksContainer.addView(row)
+        }
+    }
+
+    private fun openYouTubeMix(query: String) {
+        try {
+            val url = "https://www.youtube.com/results?search_query=${Uri.encode(query)}"
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        } catch (_: Exception) {
+            Toast.makeText(this, "Could not open YouTube.", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun updateSootheNowPlaying() {
+        val track = sootheEngine.currentTrack
+        if (track == null || (!sootheEngine.isPlaying && sootheNowPlayingCard.visibility == View.GONE)) {
+            sootheNowPlayingCard.visibility = View.GONE
+            return
+        }
+        sootheNowPlayingCard.visibility = View.VISIBLE
+        sootheNowTitle.text = "${track.iconGlyph}  ${track.title}"
+        sootheNowSubtitle.text = "${track.subtitle} • Tap to open player"
+        soothePlayPauseBtn.text = if (sootheEngine.isPlaying) "❚❚" else "▶"
+        soothePlayPauseBtn.background = makeRoundedDrawable(accentColor(), accentColor(), 16f, 0f)
+        soothePlayPauseBtn.setTextColor(onAccentColor())
+
+        val remMins = sootheEngine.remainingSleepMinutes()
+        sootheSleepTimerBtn.text = if (remMins > 0) {
+            "Sleep Timer: ${remMins}m left"
+        } else {
+            "Sleep Timer: Off"
+        }
+    }
+
+    private fun playTrackInCurrentPlaylist(delta: Int) {
+        val current = sootheEngine.currentTrack ?: return
+        val tracks = SootheHelper.getTracksForPlaylist(this, current.playlistId)
+        if (tracks.isEmpty()) return
+        val idx = tracks.indexOfFirst { it.id == current.id }.coerceAtLeast(0)
+        val nextIdx = ((idx + delta) % tracks.size + tracks.size) % tracks.size
+        sootheEngine.play(this, tracks[nextIdx])
+    }
+
+    private fun showCreatePlaylistDialog() {
+        val dp = resources.displayMetrics.density
+        val pad = (18 * dp).toInt()
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, (12 * dp).toInt(), pad, 0)
+        }
+        val input = EditText(this).apply {
+            hint = "Playlist name (e.g. Late Night Rain, Flute)"
+            setSingleLine(true)
+        }
+        container.addView(input)
+
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Create New Playlist")
+            .setView(container)
+            .setPositiveButton("Create") { _, _ ->
+                val name = input.text.toString().trim()
+                val created = SootheHelper.createCustomPlaylist(this, name)
+                if (created != null) {
+                    selectedSoothePlaylistId = created.id
+                    renderSootheTab()
+                    Toast.makeText(this, "Created playlist \"${created.title}\"", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "Enter a playlist name", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        showStyledDialog(dialog)
+    }
+
+    private fun confirmDeleteCurrentPlaylist() {
+        val pl = SootheHelper.getAllPlaylists(this)
+            .firstOrNull { it.id == selectedSoothePlaylistId && it.isCustom } ?: return
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Delete \"${pl.title}\"?")
+            .setMessage("This removes the playlist and its imported track links from Voxa (your phone files stay safe).")
+            .setPositiveButton("Delete") { _, _ ->
+                if (sootheEngine.currentTrack?.playlistId == pl.id) {
+                    sootheEngine.stop()
+                    soothePlayerSheet.dismiss()
+                }
+                SootheHelper.deleteCustomPlaylist(this, pl.id)
+                selectedSoothePlaylistId = SootheHelper.PLAYLIST_LOFI_MELODIES
+                renderSootheTab()
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        showStyledDialog(dialog)
+    }
+
+    private fun showSootheSleepTimerDialog() {
+        val labels = arrayOf("Off", "15 minutes", "30 minutes", "45 minutes", "60 minutes")
+        val mins = intArrayOf(0, 15, 30, 45, 60)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Auto-Stop Sleep Timer")
+            .setItems(labels) { _, which ->
+                sootheEngine.setSleepTimerMinutes(mins[which])
+                updateSootheNowPlaying()
+                soothePlayerSheet.syncUi()
+                val msg = if (mins[which] == 0) "Sleep timer off" else "Audio stops in ${mins[which]} min"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("Cancel", null)
+            .create()
+        showStyledDialog(dialog)
     }
 
     // --- Discipline Stats ---
@@ -500,28 +1054,37 @@ class MainActivity : AppCompatActivity() {
     private fun renderStatsTab() {
         val snap = StatsHelper.getSnapshot(this)
         val dp = resources.displayMetrics.density
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        val accentText = accentTextColor()
 
         stGradeBadge.text = snap.grade
         val gradeBgColor = when (snap.grade) {
-            "S", "A" -> 0xFF15574A.toInt()
-            "B" -> 0xFF1A463D.toInt()
-            "C" -> 0xFF5A4318.toInt()
-            "D", "F" -> 0xFF5C2824.toInt()
-            else -> 0xFF122420.toInt()
+            "S", "A" -> accent
+            "B" -> c(R.color.voxa_card)
+            "C" -> amberFillColor()
+            "D", "F" -> coralFillColor()
+            else -> c(R.color.voxa_surface)
         }
         val gradeTextColor = when (snap.grade) {
-            "S" -> 0xFFB7E7CE.toInt()
-            "A", "B" -> 0xFFEDF7F2.toInt()
-            "C" -> 0xFFE5C185.toInt()
-            "D", "F" -> 0xFFE5A97C.toInt()
-            else -> 0xFF8FA9A0.toInt()
+            "S", "A" -> onAccent
+            "B" -> c(R.color.voxa_text_primary)
+            "C" -> amberColor()
+            "D", "F" -> coralColor()
+            else -> c(R.color.voxa_text_secondary)
         }
-        stGradeBadge.background = GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = 18f * dp
-            setColor(gradeBgColor)
-            setStroke((1.2f * dp).toInt(), gradeTextColor)
+        val gradeStrokeColor = when (snap.grade) {
+            "S", "A", "B" -> accent
+            "C" -> amberColor()
+            "D", "F" -> coralColor()
+            else -> c(R.color.voxa_border)
         }
+        stGradeBadge.background = makeRoundedDrawable(
+            fillColor = gradeBgColor,
+            strokeColor = gradeStrokeColor,
+            radiusDp = 18f,
+            strokeDp = 1.4f
+        )
         stGradeBadge.setTextColor(gradeTextColor)
 
         stGradeTitleText.text = snap.gradeTitle
@@ -537,22 +1100,21 @@ class MainActivity : AppCompatActivity() {
             "Fastest: —"
         }
 
-        // 7-Day History Strip
         stWeekStripRow.removeAllViews()
         for (day in snap.lastSevenDays) {
             val fillColor = when (day.status) {
-                StatsHelper.DayStatus.CLEAN -> 0xFF15574A.toInt()
-                StatsHelper.DayStatus.SNOOZED -> 0xFF6B4F1A.toInt()
-                StatsHelper.DayStatus.ROUGH -> 0xFF662C26.toInt()
-                StatsHelper.DayStatus.NONE -> 0xFF11201C.toInt()
+                StatsHelper.DayStatus.CLEAN -> accent
+                StatsHelper.DayStatus.SNOOZED -> amberFillColor()
+                StatsHelper.DayStatus.ROUGH -> coralFillColor()
+                StatsHelper.DayStatus.NONE -> c(R.color.voxa_surface)
             }
             val textColor = when (day.status) {
-                StatsHelper.DayStatus.CLEAN -> 0xFFEDF7F2.toInt()
-                StatsHelper.DayStatus.SNOOZED -> 0xFFE5C185.toInt()
-                StatsHelper.DayStatus.ROUGH -> 0xFFE5A97C.toInt()
-                StatsHelper.DayStatus.NONE -> 0xFF546B63.toInt()
+                StatsHelper.DayStatus.CLEAN -> onAccent
+                StatsHelper.DayStatus.SNOOZED -> amberColor()
+                StatsHelper.DayStatus.ROUGH -> coralColor()
+                StatsHelper.DayStatus.NONE -> c(R.color.voxa_text_secondary)
             }
-            val strokeColor = if (day.isToday) 0xFFB7E7CE.toInt() else 0xFF1B322C.toInt()
+            val strokeColor = if (day.isToday) c(R.color.voxa_text_primary) else c(R.color.voxa_border)
 
             val col = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -566,12 +1128,12 @@ class MainActivity : AppCompatActivity() {
                 typeface = Typeface.DEFAULT_BOLD
                 gravity = Gravity.CENTER
                 setTextColor(textColor)
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.RECTANGLE
-                    cornerRadius = 10f * dp
-                    setColor(fillColor)
-                    setStroke((if (day.isToday) 1.5f * dp else 1f * dp).toInt(), strokeColor)
-                }
+                background = makeRoundedDrawable(
+                    fillColor = fillColor,
+                    strokeColor = strokeColor,
+                    radiusDp = 10f,
+                    strokeDp = if (day.isToday) 1.6f else 1f
+                )
                 layoutParams = LinearLayout.LayoutParams((36 * dp).toInt(), (36 * dp).toInt())
             }
 
@@ -579,7 +1141,7 @@ class MainActivity : AppCompatActivity() {
                 text = if (day.isToday) "TODAY" else ""
                 textSize = 8f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFF2E9E7E.toInt())
+                setTextColor(accentText)
                 setPadding(0, (4 * dp).toInt(), 0, 0)
             }
 
@@ -588,30 +1150,35 @@ class MainActivity : AppCompatActivity() {
             stWeekStripRow.addView(col)
         }
 
-        // Accountability Breakdown
         stSnoozesWeekText.text = snap.weekSnoozes.toString()
         stSnoozesWeekText.setTextColor(
             when {
-                snap.weekSnoozes == 0 -> 0xFF2E9E7E.toInt()
-                snap.weekSnoozes <= 3 -> 0xFFE5C185.toInt()
-                else -> 0xFFE5A97C.toInt()
+                snap.weekSnoozes == 0 -> accentText
+                snap.weekSnoozes <= 3 -> amberColor()
+                else -> coralColor()
             }
         )
         stSnoozesAllText.text = snap.allTimeSnoozes.toString()
 
         stVoiceSplitText.text = "${snap.voiceCount} voice • ${snap.overrideCount} override"
         val totalMethods = snap.voiceCount + snap.overrideCount
-        val voiceWeight = if (totalMethods == 0) 1f else snap.voiceCount.toFloat()
-        val overrideWeight = if (totalMethods == 0) 0f else snap.overrideCount.toFloat()
-        stVoiceBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, voiceWeight)
-        stOverrideBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, overrideWeight)
+        if (totalMethods == 0) {
+            stVoiceBarFill.setBackgroundColor(c(R.color.voxa_border))
+            stOverrideBarFill.setBackgroundColor(c(R.color.voxa_border))
+            stVoiceBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f)
+            stOverrideBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 0f)
+        } else {
+            stVoiceBarFill.setBackgroundColor(accent)
+            stOverrideBarFill.setBackgroundColor(coralColor())
+            stVoiceBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, snap.voiceCount.toFloat())
+            stOverrideBarFill.layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, snap.overrideCount.toFloat())
+        }
 
         stRelapseCountText.text = snap.relapseCount.toString()
         stRelapseCountText.setTextColor(
-            if (snap.relapseCount == 0) 0xFF2E9E7E.toInt() else 0xFFE5A97C.toInt()
+            if (snap.relapseCount == 0) accentText else coralColor()
         )
 
-        // Recent Wake-Ups List
         stRecentContainer.removeAllViews()
         if (snap.recentLogs.isEmpty()) {
             stEmptyRecentText.visibility = View.VISIBLE
@@ -619,12 +1186,13 @@ class MainActivity : AppCompatActivity() {
         }
         stEmptyRecentText.visibility = View.GONE
 
-        val timeFmt = SimpleDateFormat("EEE, hh:mm a", Locale.getDefault())
+        val pattern = if (AlarmHelper.isUse24HourFormat(this)) "EEE, HH:mm" else "EEE, hh:mm a"
+        val timeFmt = SimpleDateFormat(pattern, Locale.getDefault())
         for (log in snap.recentLogs) {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_card)
+                background = makeRoundedDrawable(c(R.color.voxa_card), c(R.color.voxa_border), 14f)
                 setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -643,7 +1211,7 @@ class MainActivity : AppCompatActivity() {
                 text = timeFmt.format(Date(log.timestampMs))
                 textSize = 14f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(0xFFEDF7F2.toInt())
+                setTextColor(c(R.color.voxa_text_primary))
             }
 
             val detailLabel = TextView(this).apply {
@@ -651,7 +1219,7 @@ class MainActivity : AppCompatActivity() {
                 text = "$snoozeText • ${log.dismissSeconds}s to dismiss"
                 textSize = 12f
                 setPadding(0, (2 * dp).toInt(), 0, 0)
-                setTextColor(if (log.snoozesUsed == 0) 0xFF2E9E7E.toInt() else 0xFFE5C185.toInt())
+                setTextColor(if (log.snoozesUsed == 0) accentText else amberColor())
             }
 
             leftCol.addView(dateLabel)
@@ -661,8 +1229,12 @@ class MainActivity : AppCompatActivity() {
                 text = if (log.usedOverride) "OVERRIDE" else "VOICE"
                 textSize = 10f
                 typeface = Typeface.DEFAULT_BOLD
-                setBackgroundResource(R.drawable.bg_chip)
-                setTextColor(if (log.usedOverride) 0xFFE5A97C.toInt() else 0xFFB7E7CE.toInt())
+                background = makeRoundedDrawable(
+                    fillColor = if (log.usedOverride) coralFillColor() else c(R.color.voxa_surface),
+                    strokeColor = if (log.usedOverride) coralColor() else c(R.color.voxa_border),
+                    radiusDp = 10f
+                )
+                setTextColor(if (log.usedOverride) coralColor() else accentText)
                 setPadding((10 * dp).toInt(), (4 * dp).toInt(), (10 * dp).toInt(), (4 * dp).toInt())
             }
 
@@ -673,7 +1245,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showResetStatsDialog() {
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Reset Discipline Stats?")
             .setMessage("This clears your streaks, snooze history, and 7-day grade permanently.")
             .setPositiveButton("Reset") { _, _ ->
@@ -682,10 +1254,11 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Discipline stats cleared", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        showStyledDialog(dialog)
     }
 
-    // --- 1-Tap Voice-Locked Power Nap ---
+    // --- Power Nap ---
 
     private fun schedulePowerNap(minutes: Int) {
         if (!AlarmHelper.hasAnyPhrase(this)) {
@@ -714,10 +1287,11 @@ class MainActivity : AppCompatActivity() {
         )
 
         val saved = AlarmHelper.upsertAlarm(this, napItem)
+        val use24 = AlarmHelper.isUse24HourFormat(this)
         refreshUi()
         Toast.makeText(
             this,
-            "Voice-Locked Power Nap set for ${saved.formattedTime()} (${saved.countdownText()})",
+            "Voice-Locked Power Nap set for ${saved.formattedTime(use24)} (${saved.countdownText()})",
             Toast.LENGTH_SHORT
         ).show()
     }
@@ -740,23 +1314,32 @@ class MainActivity : AppCompatActivity() {
         val active20 = activeNap?.label == "$POWER_NAP_PREFIX (20m)"
         val active45 = activeNap?.label == "$POWER_NAP_PREFIX (45m)"
         val active90 = activeNap?.label == "$POWER_NAP_PREFIX (90m)"
+        val accent = accentColor()
 
-        nap20Btn.setBackgroundResource(if (active20) R.drawable.bg_tab_active else R.drawable.bg_chip)
-        nap45Btn.setBackgroundResource(if (active45) R.drawable.bg_tab_active else R.drawable.bg_chip)
-        nap90Btn.setBackgroundResource(if (active90) R.drawable.bg_tab_active else R.drawable.bg_chip)
+        fun napBg(isActive: Boolean) = makeRoundedDrawable(
+            fillColor = if (isActive) c(R.color.voxa_surface) else c(R.color.voxa_card),
+            strokeColor = if (isActive) accent else c(R.color.voxa_border),
+            radiusDp = 14f,
+            strokeDp = if (isActive) 1.8f else 1f
+        )
+
+        nap20Btn.background = napBg(active20)
+        nap45Btn.background = napBg(active45)
+        nap90Btn.background = napBg(active90)
 
         if (activeNap != null) {
-            napStatusText.text = "Active • Wakes you at ${activeNap.formattedTime()} (${activeNap.countdownText()})"
-            napStatusText.setTextColor(0xFFB7E7CE.toInt())
+            val use24 = AlarmHelper.isUse24HourFormat(this)
+            napStatusText.text = "Active • Wakes you at ${activeNap.formattedTime(use24)} (${activeNap.countdownText()})"
+            napStatusText.setTextColor(accentTextColor())
             napCancelBtn.visibility = View.VISIBLE
         } else {
             napStatusText.text = "1-tap nap alarm — requires your voice to turn off"
-            napStatusText.setTextColor(0xFF8FA9A0.toInt())
+            napStatusText.setTextColor(c(R.color.voxa_text_secondary))
             napCancelBtn.visibility = View.GONE
         }
     }
 
-    // --- Timer Controls & Countdown ---
+    // --- Timer ---
 
     private fun setupTimerControls() {
         tmHourUpBtn.setOnClickListener {
@@ -823,13 +1406,8 @@ class MainActivity : AppCompatActivity() {
             showAddTimerPresetDialog()
         }
 
-        tmRingtoneBtn.setOnClickListener {
-            showTimerRingtoneDialog()
-        }
-
-        tmActiveToneText.setOnClickListener {
-            showTimerRingtoneDialog()
-        }
+        tmRingtoneBtn.setOnClickListener { showTimerRingtoneDialog() }
+        tmActiveToneText.setOnClickListener { showTimerRingtoneDialog() }
 
         tmStartBtn.setOnClickListener {
             it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -897,6 +1475,8 @@ class MainActivity : AppCompatActivity() {
         tmEmptyPresetsText.visibility = View.GONE
 
         val dp = resources.displayMetrics.density
+        val accent = accentColor()
+        val accentText = accentTextColor()
 
         for (preset in presets) {
             val isSelected = preset.id == selectedPresetId
@@ -904,7 +1484,12 @@ class MainActivity : AppCompatActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(if (isSelected) R.drawable.bg_tab_active else R.drawable.bg_card)
+                background = makeRoundedDrawable(
+                    fillColor = if (isSelected) c(R.color.voxa_surface) else c(R.color.voxa_card),
+                    strokeColor = if (isSelected) accent else c(R.color.voxa_border),
+                    radiusDp = 16f,
+                    strokeDp = if (isSelected) 1.6f else 1f
+                )
                 setPadding((18 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt())
                 isClickable = true
                 isFocusable = true
@@ -948,7 +1533,7 @@ class MainActivity : AppCompatActivity() {
                 text = preset.label
                 textSize = 16f
                 typeface = if (isSelected) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
-                setTextColor(0xFFEDF7F2.toInt())
+                setTextColor(c(R.color.voxa_text_primary))
                 maxLines = 1
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
             }
@@ -957,13 +1542,13 @@ class MainActivity : AppCompatActivity() {
                 text = preset.formattedDuration()
                 textSize = 17f
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                setTextColor(if (isSelected) 0xFFEDF7F2.toInt() else 0xFFB7E7CE.toInt())
+                setTextColor(if (isSelected) accentText else c(R.color.voxa_text_primary))
             }
 
             val deleteBtn = TextView(this).apply {
                 text = "✕"
                 textSize = 14f
-                setTextColor(if (isSelected) 0xFFB7E7CE.toInt() else 0xFF6B857C.toInt())
+                setTextColor(c(R.color.voxa_text_secondary))
                 setPadding((14 * dp).toInt(), (4 * dp).toInt(), (4 * dp).toInt(), (4 * dp).toInt())
                 setOnClickListener {
                     it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
@@ -1037,7 +1622,7 @@ class MainActivity : AppCompatActivity() {
         container.addView(timeRow)
         container.addView(hintCaption)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Add Frequently Used Timer")
             .setView(container)
             .setPositiveButton("Save") { _, _ ->
@@ -1062,7 +1647,8 @@ class MainActivity : AppCompatActivity() {
                 Toast.makeText(this, "Saved \"${added.label}\" (${added.formattedDuration()})", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        showStyledDialog(dialog)
     }
 
     private fun showTimerRingtoneDialog() {
@@ -1073,7 +1659,7 @@ class MainActivity : AppCompatActivity() {
             "Pick from System Ringtones...",
             "Pick Custom Audio File (MP3 / WAV)..."
         )
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Timer Alert Sound")
             .setItems(options) { _, which ->
                 when (which) {
@@ -1094,7 +1680,8 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        showStyledDialog(dialog)
     }
 
     private fun launchTimerSystemRingtonePicker() {
@@ -1152,7 +1739,7 @@ class MainActivity : AppCompatActivity() {
             setSelection(text.length)
             gravity = Gravity.CENTER
         }
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle(title)
             .setView(input)
             .setPositiveButton("Set") { _, _ ->
@@ -1160,7 +1747,8 @@ class MainActivity : AppCompatActivity() {
                 onApply(value)
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        showStyledDialog(dialog)
     }
 
     private fun updateTimerSetupDisplay() {
@@ -1200,20 +1788,20 @@ class MainActivity : AppCompatActivity() {
         when {
             ringing -> {
                 tmPauseResumeBtn.text = "Stop"
-                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(0xFFE5C185.toInt())
-                tmPauseResumeBtn.setTextColor(0xFF070C0B.toInt())
+                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(amberColor())
+                tmPauseResumeBtn.setTextColor(0xFF0F0F0E.toInt())
                 tmResetBtn.text = "Dismiss"
             }
             state.isRunning -> {
                 tmPauseResumeBtn.text = "Pause"
-                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(0xFF1D3B34.toInt())
-                tmPauseResumeBtn.setTextColor(0xFFB7E7CE.toInt())
+                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(c(R.color.voxa_card))
+                tmPauseResumeBtn.setTextColor(c(R.color.voxa_text_primary))
                 tmResetBtn.text = "Reset"
             }
             else -> {
                 tmPauseResumeBtn.text = "Resume"
-                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(0xFF15574A.toInt())
-                tmPauseResumeBtn.setTextColor(0xFFEDF7F2.toInt())
+                tmPauseResumeBtn.backgroundTintList = ColorStateList.valueOf(accentColor())
+                tmPauseResumeBtn.setTextColor(onAccentColor())
                 tmResetBtn.text = "Reset"
             }
         }
@@ -1227,7 +1815,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // --- Stopwatch & Lap Tracking ---
+    // --- Stopwatch ---
 
     private fun currentStopwatchMs(): Long {
         return if (swRunning) {
@@ -1289,31 +1877,31 @@ class MainActivity : AppCompatActivity() {
 
         if (swRunning) {
             swStartPauseBtn.text = "Pause"
-            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(0xFF1D3B34.toInt())
-            swStartPauseBtn.setTextColor(0xFFB7E7CE.toInt())
+            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(c(R.color.voxa_card))
+            swStartPauseBtn.setTextColor(c(R.color.voxa_text_primary))
 
             swLapResetBtn.text = "Lap"
             swLapResetBtn.isEnabled = true
             swLapResetBtn.alpha = 1.0f
-            swLapResetBtn.setTextColor(0xFFEDF7F2.toInt())
+            swLapResetBtn.setTextColor(c(R.color.voxa_text_primary))
         } else if (hasTime) {
             swStartPauseBtn.text = "Resume"
-            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(0xFF15574A.toInt())
-            swStartPauseBtn.setTextColor(0xFFEDF7F2.toInt())
+            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(accentColor())
+            swStartPauseBtn.setTextColor(onAccentColor())
 
             swLapResetBtn.text = "Reset"
             swLapResetBtn.isEnabled = true
             swLapResetBtn.alpha = 1.0f
-            swLapResetBtn.setTextColor(0xFFE5A97C.toInt())
+            swLapResetBtn.setTextColor(coralColor())
         } else {
             swStartPauseBtn.text = "Start"
-            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(0xFF15574A.toInt())
-            swStartPauseBtn.setTextColor(0xFFEDF7F2.toInt())
+            swStartPauseBtn.backgroundTintList = ColorStateList.valueOf(accentColor())
+            swStartPauseBtn.setTextColor(onAccentColor())
 
             swLapResetBtn.text = "Lap"
             swLapResetBtn.isEnabled = false
             swLapResetBtn.alpha = 0.42f
-            swLapResetBtn.setTextColor(0xFF8FA9A0.toInt())
+            swLapResetBtn.setTextColor(c(R.color.voxa_text_secondary))
         }
     }
 
@@ -1328,6 +1916,9 @@ class MainActivity : AppCompatActivity() {
         swEmptyLapsText.visibility = View.GONE
 
         val dp = resources.displayMetrics.density
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        val accentText = accentTextColor()
         val minLap = if (swLaps.size >= 2) swLaps.minOf { it.lapMs } else -1L
         val maxLap = if (swLaps.size >= 2) swLaps.maxOf { it.lapMs } else -1L
 
@@ -1338,7 +1929,7 @@ class MainActivity : AppCompatActivity() {
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_card)
+                background = makeRoundedDrawable(c(R.color.voxa_card), c(R.color.voxa_border), 14f)
                 setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1354,9 +1945,9 @@ class MainActivity : AppCompatActivity() {
                 typeface = Typeface.DEFAULT_BOLD
                 setTextColor(
                     when {
-                        isFastest -> 0xFF2E9E7E.toInt()
-                        isSlowest -> 0xFFE5C185.toInt()
-                        else -> 0xFFEDF7F2.toInt()
+                        isFastest -> accentText
+                        isSlowest -> coralColor()
+                        else -> c(R.color.voxa_text_primary)
                     }
                 )
             }
@@ -1367,8 +1958,12 @@ class MainActivity : AppCompatActivity() {
                     text = if (isFastest) "FAST" else "SLOW"
                     textSize = 9.5f
                     typeface = Typeface.DEFAULT_BOLD
-                    setBackgroundResource(R.drawable.bg_chip)
-                    setTextColor(if (isFastest) 0xFFB7E7CE.toInt() else 0xFFE5C185.toInt())
+                    background = makeRoundedDrawable(
+                        fillColor = if (isFastest) accent else coralFillColor(),
+                        strokeColor = if (isFastest) accent else coralColor(),
+                        radiusDp = 8f
+                    )
+                    setTextColor(if (isFastest) onAccent else coralColor())
                     setPadding((7 * dp).toInt(), (2 * dp).toInt(), (7 * dp).toInt(), (2 * dp).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -1389,7 +1984,7 @@ class MainActivity : AppCompatActivity() {
                 text = "+${formatStopwatchTime(entry.lapMs)}"
                 textSize = 13f
                 typeface = Typeface.MONOSPACE
-                setTextColor(if (isFastest) 0xFF2E9E7E.toInt() else 0xFF8FA9A0.toInt())
+                setTextColor(if (isFastest) accentText else c(R.color.voxa_text_secondary))
                 setPadding(0, 0, (12 * dp).toInt(), 0)
             }
             row.addView(splitText)
@@ -1398,7 +1993,7 @@ class MainActivity : AppCompatActivity() {
                 text = formatStopwatchTime(entry.totalMs)
                 textSize = 14f
                 typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
-                setTextColor(0xFFEDF7F2.toInt())
+                setTextColor(c(R.color.voxa_text_primary))
             }
             row.addView(totalText)
 
@@ -1424,16 +2019,22 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         if (AlarmService.isRinging) {
+            sootheEngine.stop()
+            soothePlayerSheet.dismiss()
             openRingScreen()
             return
         }
         if (TimerService.isRinging && activeTabIndex != TAB_TIMER) {
             selectTab(TAB_TIMER, animate = false)
         }
+        applyDynamicAccentColors()
         refreshUi()
+        updateStopwatchControls()
+        renderStopwatchLaps()
         updateTimerToneLabels()
         renderTimerPresetsList()
         syncTimerUi()
+        renderSootheTab()
         renderStatsTab()
 
         handler.removeCallbacks(countdownTicker)
@@ -1484,22 +2085,11 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateAlertBanner() {
         val phraseCount = AlarmHelper.getPhrases(this).size
-        when {
-            !hasFullScreenPermission() -> {
-                alertBanner.visibility = View.VISIBLE
-                alertBanner.text = "⚠ Full-Screen Alarm is OFF — Tap here to enable"
-            }
-            !hasOverlayPermission() -> {
-                alertBanner.visibility = View.VISIBLE
-                alertBanner.text = "⚠ Display Over Apps is OFF — Tap here to enable"
-            }
-            phraseCount == 0 -> {
-                alertBanner.visibility = View.VISIBLE
-                alertBanner.text = "⚠ No wake-up phrase saved — Tap here to record one"
-            }
-            else -> {
-                alertBanner.visibility = View.GONE
-            }
+        if (phraseCount == 0) {
+            alertBanner.visibility = View.VISIBLE
+            alertBanner.text = "⚠ No wake-up phrase saved — Tap here to record one"
+        } else {
+            alertBanner.visibility = View.GONE
         }
     }
 
@@ -1515,19 +2105,35 @@ class MainActivity : AppCompatActivity() {
 
         val dp = resources.displayMetrics.density
         val now = System.currentTimeMillis()
+        val use24 = AlarmHelper.isUse24HourFormat(this)
+        val accent = accentColor()
+        val onAccent = onAccentColor()
+        val accentText = accentTextColor()
 
         val thumbStates = arrayOf(
             intArrayOf(android.R.attr.state_checked),
             intArrayOf(-android.R.attr.state_checked)
         )
-        val thumbColors = intArrayOf(0xFFEDF7F2.toInt(), 0xFF7A948B.toInt())
-        val trackColors = intArrayOf(0xFF15574A.toInt(), 0xFF1A2B26.toInt())
+        val thumbColors = if (isDarkMode()) {
+            intArrayOf(onAccent, c(R.color.voxa_text_secondary))
+        } else {
+            intArrayOf(accent, c(R.color.voxa_card))
+        }
+        val trackColors = if (isDarkMode()) {
+            intArrayOf(accent, c(R.color.voxa_border))
+        } else {
+            intArrayOf(c(R.color.voxa_text_primary), c(R.color.voxa_border))
+        }
 
         for (alarm in alarms) {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(R.drawable.bg_card)
+                background = makeRoundedDrawable(
+                    fillColor = c(R.color.voxa_card),
+                    strokeColor = c(R.color.voxa_border),
+                    radiusDp = 16f
+                )
                 setPadding((16 * dp).toInt(), (16 * dp).toInt(), (12 * dp).toInt(), (16 * dp).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
@@ -1546,10 +2152,10 @@ class MainActivity : AppCompatActivity() {
             }
 
             val timeText = TextView(this).apply {
-                text = alarm.formattedTime()
+                text = alarm.formattedTime(use24)
                 textSize = 26f
                 typeface = Typeface.DEFAULT_BOLD
-                setTextColor(if (alarm.enabled) 0xFFEDF7F2.toInt() else 0xFF4B625B.toInt())
+                setTextColor(if (alarm.enabled) c(R.color.voxa_text_primary) else disabledTextColor())
             }
 
             val metaParts = mutableListOf<String>()
@@ -1560,14 +2166,14 @@ class MainActivity : AppCompatActivity() {
                 text = metaParts.joinToString(" • ")
                 textSize = 13f
                 setPadding(0, (2 * dp).toInt(), 0, 0)
-                setTextColor(if (alarm.enabled) 0xFF8FA9A0.toInt() else 0xFF4B625B.toInt())
+                setTextColor(if (alarm.enabled) c(R.color.voxa_text_secondary) else disabledTextColor())
             }
 
             val countdownView = TextView(this).apply {
                 text = alarm.countdownText(now)
                 textSize = 12f
                 setPadding(0, (4 * dp).toInt(), 0, 0)
-                setTextColor(if (alarm.enabled) 0xFF2E9E7E.toInt() else 0xFF3A4E47.toInt())
+                setTextColor(if (alarm.enabled) accentText else disabledTextColor())
             }
 
             infoCol.addView(timeText)
@@ -1604,7 +2210,7 @@ class MainActivity : AppCompatActivity() {
             val deleteBtn = TextView(this).apply {
                 text = "✕"
                 textSize = 15f
-                setTextColor(0xFF6B857C.toInt())
+                setTextColor(c(R.color.voxa_text_secondary))
                 setPadding((10 * dp).toInt(), (8 * dp).toInt(), (6 * dp).toInt(), (8 * dp).toInt())
                 setOnClickListener {
                     AlarmHelper.deleteAlarm(this@MainActivity, alarm.id)
@@ -1633,8 +2239,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun hasOverlayPermission(): Boolean = Settings.canDrawOverlays(this)
-
     private fun openFullScreenSettings() {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -1648,23 +2252,6 @@ class MainActivity : AppCompatActivity() {
             }
         } catch (_: Exception) {
         }
-        openAppDetails()
-    }
-
-    private fun openOverlaySettings() {
-        try {
-            startActivity(
-                Intent(
-                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName")
-                )
-            )
-        } catch (_: Exception) {
-            openAppDetails()
-        }
-    }
-
-    private fun openAppDetails() {
         startActivity(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -1684,10 +2271,29 @@ class MainActivity : AppCompatActivity() {
         }
         if (needed.isNotEmpty()) {
             permissionLauncher.launch(needed.toTypedArray())
+        } else {
+            promptFullScreenPermissionIfNeeded(force = false)
         }
     }
 
+    private fun promptFullScreenPermissionIfNeeded(force: Boolean) {
+        if (hasFullScreenPermission()) return
+        val prefs = getSharedPreferences(PREFS_ONBOARDING, Context.MODE_PRIVATE)
+        if (!force && prefs.getBoolean(KEY_SPECIAL_PERMS_PROMPTED, false)) return
+
+        prefs.edit().putBoolean(KEY_SPECIAL_PERMS_PROMPTED, true).apply()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Allow Full-Screen Alarms")
+            .setMessage("Enable Full-Screen Intent so Voxa opens over your lock screen when your alarm rings.")
+            .setPositiveButton("Allow") { _, _ -> openFullScreenSettings() }
+            .setNegativeButton("Later", null)
+            .create()
+        showStyledDialog(dialog)
+    }
+
     override fun onDestroy() {
+        soothePlayerSheet.dismiss()
+        sootheEngine.release()
         handler.removeCallbacks(countdownTicker)
         handler.removeCallbacks(swTicker)
         handler.removeCallbacks(timerTicker)

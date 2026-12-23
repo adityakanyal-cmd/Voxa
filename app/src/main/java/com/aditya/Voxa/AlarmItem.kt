@@ -15,13 +15,14 @@ data class AlarmItem(
     val repeatDays: Set<Int> = emptySet(),
     val enabled: Boolean = true
 ) {
-    fun formattedTime(): String {
+    fun formattedTime(use24Hour: Boolean = false): String {
         val cal = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, hour)
             set(Calendar.MINUTE, minute)
             set(Calendar.SECOND, 0)
         }
-        return SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(cal.timeInMillis))
+        val pattern = if (use24Hour) "HH:mm" else "hh:mm a"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(cal.timeInMillis))
     }
 
     fun repeatSummary(): String {

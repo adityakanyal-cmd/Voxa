@@ -3,130 +3,192 @@
     android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#070C0B"
-    android:fillViewport="true">
+    android:background="@color/voxa_bg"
+    android:fillViewport="true"
+    android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="22dp"
+        android:paddingBottom="32dp">
 
         <!-- Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp"
+            android:paddingBottom="8dp">
 
             <TextView
                 android:id="@+id/backBtn"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:background="@drawable/bg_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:gravity="center"
                 android:text="←"
-                android:textColor="#EDF7F2"
-                android:textSize="20sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
+                android:layout_marginStart="16dp"
                 android:text="Settings"
-                android:textColor="#EDF7F2"
-                android:textSize="24sp"
+                android:textColor="@color/voxa_text_primary"
+                android:textSize="28sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Card 1: Wake-Up Phrase Pool -->
+        <!-- SECTION 1: ALARMS -->
+        <TextView
+            android:id="@+id/alarmsSectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="Alarms"
+            android:textColor="@color/voxa_accent_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
             android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:orientation="vertical">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
-                android:text="WAKE-UP PHRASE POOL"
-                android:textColor="#2E9E7E"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/savedPhraseText"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="No phrases recorded yet"
-                android:textColor="#EDF7F2"
-                android:textSize="15sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/recordPhraseBtn"
-                android:layout_width="match_parent"
-                android:layout_height="52dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="#15574A"
-                android:text="Hold to Record &amp; Add Phrase"
-                android:textColor="#EDF7F2"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/managePhrasesBtn"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:backgroundTint="#122420"
-                android:text="Manage Phrase Pool (0)"
-                android:textColor="#B7E7CE"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <!-- Card 2: Sound & Snooze -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_card"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
-                android:text="SOUND &amp; SNOOZE"
-                android:textColor="#2E9E7E"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/ringtoneBtn"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="10dp"
-                android:backgroundTint="#122420"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:text="Ringtone: Siren Alert (Heavy Sleeper)"
-                android:textColor="#EDF7F2"
-                android:textSize="14sp" />
-
+            <!-- Ring Duration -->
             <LinearLayout
+                android:id="@+id/ringDurationRow"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:clickable="true"
+                android:focusable="true"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Ring duration"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/ringDurationValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="5 minutes  ⌄"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Stop Alarm With (Button vs Gesture) -->
+            <LinearLayout
+                android:id="@+id/stopWithRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Stop alarm with"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/stopWithValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Gesture  ›"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Default Alarm Sound -->
+            <LinearLayout
+                android:id="@+id/soundRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Default alarm sound"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/soundValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:maxWidth="150dp"
+                    android:text="Siren Alert  ›"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Micro-Snooze Duration -->
+            <LinearLayout
+                android:id="@+id/snoozeDurationRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
 
                 <LinearLayout
                     android:layout_width="0dp"
@@ -137,81 +199,493 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Micro-Snooze Duration"
-                        android:textColor="#EDF7F2"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
+                        android:text="Micro-snooze duration"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="16sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="10–60 seconds (max 3 snoozes)"
-                        android:textColor="#8FA9A0"
+                        android:layout_marginTop="2dp"
+                        android:text="Max 3 snoozes per alarm"
+                        android:textColor="@color/voxa_text_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
-                <EditText
-                    android:id="@+id/snoozeInput"
-                    android:layout_width="78dp"
-                    android:layout_height="44dp"
-                    android:background="@drawable/bg_chip"
-                    android:gravity="center"
-                    android:inputType="number"
-                    android:text="30"
-                    android:textColor="#EDF7F2"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/snoozeDurationValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="30 seconds  ⌄"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="14sp" />
             </LinearLayout>
 
-            <Button
-                android:id="@+id/snoozeModeBtn"
+            <View
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
-                android:backgroundTint="#122420"
-                android:text="Snooze Style: TAP (Tap to switch)"
-                android:textColor="#EDF7F2"
-                android:textSize="14sp" />
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Gradual Alarm Volume -->
+            <LinearLayout
+                android:id="@+id/gradualVolumeRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="15dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Gradual alarm volume"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="Starts at a lower volume and slowly increases until it reaches full alarm volume."
+                        android:textColor="@color/voxa_text_secondary"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/gradualVolumeSwitch"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Card 3: Sarcastic Roast Notifications -->
+        <!-- SECTION 2: VOICE-LOCK & ACCOUNTABILITY -->
+        <TextView
+            android:id="@+id/voiceSectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="Voice-Lock &amp; Roasts"
+            android:textColor="@color/voxa_accent_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:layout_marginBottom="20dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <!-- Record Phrase Area -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="15dp"
+                android:paddingBottom="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Wake-up phrase pool"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/savedPhraseText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="No phrases recorded yet"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/recordPhraseBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="@color/voxa_accent"
+                    android:text="Hold to Record &amp; Add Phrase"
+                    android:textColor="@color/voxa_accent_on"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Manage Phrase Pool Row -->
+            <LinearLayout
+                android:id="@+id/managePhrasesRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="54dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="13dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Manage saved phrases"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="15.5sp" />
+
+                <TextView
+                    android:id="@+id/managePhrasesCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0 saved  ›"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="14sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Roast Notifications Row -->
+            <LinearLayout
+                android:id="@+id/roastRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="58dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Roast notifications"
+                        android:textColor="@color/voxa_text_primary"
+                        android:textSize="16sp" />
+
+                    <TextView
+                        android:id="@+id/roastDescText"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Playful taunts, 15m check-ins &amp; daytime reality checks."
+                        android:textColor="@color/voxa_text_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/roastLevelValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="SARCASTIC  ›"
+                    android:textColor="@color/voxa_accent_text"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- SECTION 3: APPEARANCE & UI COLOR -->
+        <TextView
+            android:id="@+id/appearanceSectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="Appearance &amp; UI Color"
+            android:textColor="@color/voxa_accent_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
             android:orientation="vertical"
             android:padding="16dp">
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/themeDarkBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:text="Dark"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/themeLightBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1"
+                    android:text="Light"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/themeSystemBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:text="Auto"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="14dp"
+                android:background="@color/voxa_border" />
+
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:letterSpacing="0.1"
-                android:text="ROAST NOTIFICATIONS"
-                android:textColor="#2E9E7E"
-                android:textSize="11sp"
-                android:textStyle="bold" />
-
-            <Button
-                android:id="@+id/roastModeBtn"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="10dp"
-                android:backgroundTint="#15574A"
-                android:text="Roast Level: SARCASTIC"
-                android:textColor="#EDF7F2"
+                android:text="Accent color"
+                android:textColor="@color/voxa_text_primary"
                 android:textSize="14sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/roastDescText"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:text="Playful taunts, 15m check-ins &amp; daytime reality checks."
-                android:textColor="#8FA9A0"
-                android:textSize="12sp" />
+                android:layout_marginTop="10dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/accentSwatchesRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/customColorPickerBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/voxa_surface"
+                    android:text="Pick Any Custom Color..."
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/resetColorBtn"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:backgroundTint="@color/voxa_surface"
+                    android:text="Reset"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- SECTION 4: OTHER (DATE & TIME / TIME ZONE) -->
+        <TextView
+            android:id="@+id/otherSectionLabel"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="8dp"
+            android:text="Other"
+            android:textColor="@color/voxa_accent_text"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:id="@+id/dateTimeRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="16dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Date &amp; time"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/dateTimeSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Time format &amp; system time zone"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="›"
+                android:textColor="@color/voxa_text_secondary"
+                android:textSize="22sp" />
+        </LinearLayout>
+
+        <!-- SECTION 5: VERSION / ABOUT / PRIVACY -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_card"
+            android:orientation="vertical">
+
+            <!-- Version -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="15dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Version"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/versionValue"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="monospace"
+                    android:text="1.1_voxa"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- About Voxa -->
+            <LinearLayout
+                android:id="@+id/aboutVoxaRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="54dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="About Voxa"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="22sp" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginHorizontal="18dp"
+                android:background="@color/voxa_border" />
+
+            <!-- Privacy -->
+            <LinearLayout
+                android:id="@+id/privacyRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:minHeight="54dp"
+                android:orientation="horizontal"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="14dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Privacy"
+                    android:textColor="@color/voxa_text_primary"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="›"
+                    android:textColor="@color/voxa_text_secondary"
+                    android:textSize="22sp" />
+            </LinearLayout>
         </LinearLayout>
 
     </LinearLayout>

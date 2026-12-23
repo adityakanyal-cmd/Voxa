@@ -8,7 +8,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.AudioManager
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
@@ -33,30 +32,41 @@ class AlarmService : Service() {
         private const val CHANNEL_ID = "voice_lock_alarm_channel_v3"
         private const val NOTIFICATION_ID = 4001
 
-        @Volatile
-        var isRinging: Boolean = false
+        private const val GRADUAL_RAMP_MS = 30_000L
+        private const val GRADUAL_STEP_MS = 500L
 
         @Volatile
-        var lastAutoVolumeSetMs: Long = 0L
+        var isRinging: Boolean = false
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var fallbackLaunchRunnable: Runnable? = null
     private var isSoundPaused: Boolean = false
+    private var currentPlayerGain: Float = 1.0f
 
-    private val volumeGuardRunnable = object : Runnable {
+    private val gradualRampRunnable = object : Runnable {
         override fun run() {
-            if (isRinging && !isSoundPaused) {
-                enforceAlarmVolume()
-                handler.postDelayed(this, 800L)
+            if (!isRinging || isSoundPaused) return
+            val step = (1.0f - 0.15f) / (GRADUAL_RAMP_MS / GRADUAL_STEP_MS).toFloat()
+            currentPlayerGain = (currentPlayerGain + step).coerceAtMost(1.0f)
+            try {
+                mediaPlayer?.setVolume(currentPlayerGain, currentPlayerGain)
+            } catch (_: Exception) {
             }
+            if (currentPlayerGain < 1.0f) {
+                handler.postDelayed(this, GRADUAL_STEP_MS)
+            }
+        }
+    }
+
+    private val ringDurationTimeoutRunnable = Runnable {
+        if (isRinging) {
+            stopAlarmAndSelf()
         }
     }
 
     private var mediaPlayer: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private var cpuWakeLock: PowerManager.WakeLock? = null
-    private var screenWakeLock: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -65,24 +75,27 @@ class AlarmService : Service() {
             ACTION_START -> startAlarm()
             ACTION_PAUSE_SOUND -> pauseAudioAndVibration()
             ACTION_RESUME_SOUND -> resumeAudioAndVibration()
-            ACTION_STOP -> {
-                isRinging = false
-                isSoundPaused = false
-                stopVolumeGuard()
-                cancelFallbackLaunch()
-                stopAudioAndVibration()
-                releaseWakeLocks()
-                ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-                stopSelf()
-            }
+            ACTION_STOP -> stopAlarmAndSelf()
         }
         return START_NOT_STICKY
+    }
+
+    private fun stopAlarmAndSelf() {
+        isRinging = false
+        isSoundPaused = false
+        handler.removeCallbacks(gradualRampRunnable)
+        handler.removeCallbacks(ringDurationTimeoutRunnable)
+        stopAudioAndVibration()
+        releaseWakeLock()
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
     }
 
     private fun startAlarm() {
         isRinging = true
         isSoundPaused = false
-        cancelFallbackLaunch()
+        handler.removeCallbacks(gradualRampRunnable)
+        handler.removeCallbacks(ringDurationTimeoutRunnable)
         acquireCpuWakeLock()
         createChannel()
 
@@ -103,7 +116,7 @@ class AlarmService : Service() {
 
         val notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-            .setContentTitle("Voice-Lock Alarm Ringing")
+            .setContentTitle("Voxa Alarm Ringing")
             .setContentText("Hold to speak your wake-up phrase.")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -127,30 +140,29 @@ class AlarmService : Service() {
 
         startAudioAndVibration()
 
-        val runnable = Runnable {
-            fallbackLaunchRunnable = null
-            if (isRinging && !AlarmRingActivity.isVisible) {
-                acquireScreenWakeLock()
-                try {
-                    startActivity(ringIntent)
-                } catch (_: Exception) {
-                }
-            }
+        val durationMin = AlarmHelper.getRingDurationMinutes(this)
+        if (durationMin > 0) {
+            handler.postDelayed(ringDurationTimeoutRunnable, durationMin * 60_000L)
         }
-        fallbackLaunchRunnable = runnable
-        handler.postDelayed(runnable, 1000L)
     }
 
     private fun startAudioAndVibration() {
         isSoundPaused = false
-        enforceAlarmVolume()
+        val gradual = AlarmHelper.isGradualVolumeEnabled(this)
+        currentPlayerGain = if (gradual) 0.15f else 1.0f
+
         if (mediaPlayer == null) {
             val savedUriStr = AlarmHelper.getRingtoneUri(this)
             val startedCustom = when {
                 savedUriStr == AlarmHelper.SYSTEM_DEFAULT_URI -> false
                 savedUriStr != null && BuiltInToneHelper.isBuiltInUri(savedUriStr) -> {
-                    val file = BuiltInToneHelper.getOrCreateToneFile(this, savedUriStr)
-                    file != null && tryPrepareAndStartFile(file.absolutePath)
+                    val rawUri = BuiltInToneHelper.getBundledRawUri(this, savedUriStr)
+                    if (rawUri != null) {
+                        tryPrepareAndStart(rawUri, currentPlayerGain)
+                    } else {
+                        val file = BuiltInToneHelper.getOrCreateToneFile(this, savedUriStr)
+                        file != null && tryPrepareAndStartFile(file.absolutePath, currentPlayerGain)
+                    }
                 }
                 savedUriStr != null -> {
                     val parsed = try {
@@ -158,7 +170,7 @@ class AlarmService : Service() {
                     } catch (_: Exception) {
                         null
                     }
-                    parsed != null && tryPrepareAndStart(parsed)
+                    parsed != null && tryPrepareAndStart(parsed, currentPlayerGain)
                 }
                 else -> false
             }
@@ -168,17 +180,22 @@ class AlarmService : Service() {
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
                     ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
                 if (defaultUri != null) {
-                    tryPrepareAndStart(defaultUri)
+                    tryPrepareAndStart(defaultUri, currentPlayerGain)
                 }
             }
         } else if (mediaPlayer?.isPlaying == false) {
+            mediaPlayer?.setVolume(currentPlayerGain, currentPlayerGain)
             mediaPlayer?.start()
         }
+
+        if (gradual) {
+            handler.removeCallbacks(gradualRampRunnable)
+            handler.postDelayed(gradualRampRunnable, GRADUAL_STEP_MS)
+        }
         startVibration()
-        startVolumeGuard()
     }
 
-    private fun tryPrepareAndStartFile(filePath: String): Boolean {
+    private fun tryPrepareAndStartFile(filePath: String, initialGain: Float): Boolean {
         var player: MediaPlayer? = null
         return try {
             player = MediaPlayer().apply {
@@ -191,6 +208,7 @@ class AlarmService : Service() {
                 setDataSource(filePath)
                 isLooping = true
                 prepare()
+                setVolume(initialGain, initialGain)
                 start()
             }
             mediaPlayer = player
@@ -205,7 +223,7 @@ class AlarmService : Service() {
         }
     }
 
-    private fun tryPrepareAndStart(uri: Uri): Boolean {
+    private fun tryPrepareAndStart(uri: Uri, initialGain: Float): Boolean {
         var player: MediaPlayer? = null
         return try {
             player = MediaPlayer().apply {
@@ -218,6 +236,7 @@ class AlarmService : Service() {
                 setDataSource(this@AlarmService, uri)
                 isLooping = true
                 prepare()
+                setVolume(initialGain, initialGain)
                 start()
             }
             mediaPlayer = player
@@ -232,32 +251,9 @@ class AlarmService : Service() {
         }
     }
 
-    private fun enforceAlarmVolume() {
-        val audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
-        val targetVol = (maxVol * 0.85).toInt().coerceAtLeast(1)
-        val currentVol = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
-        if (currentVol < targetVol) {
-            try {
-                lastAutoVolumeSetMs = System.currentTimeMillis()
-                audioManager.setStreamVolume(AudioManager.STREAM_ALARM, targetVol, 0)
-            } catch (_: SecurityException) {
-            }
-        }
-    }
-
-    private fun startVolumeGuard() {
-        handler.removeCallbacks(volumeGuardRunnable)
-        handler.postDelayed(volumeGuardRunnable, 800L)
-    }
-
-    private fun stopVolumeGuard() {
-        handler.removeCallbacks(volumeGuardRunnable)
-    }
-
     private fun pauseAudioAndVibration() {
         isSoundPaused = true
-        stopVolumeGuard()
+        handler.removeCallbacks(gradualRampRunnable)
         if (mediaPlayer?.isPlaying == true) {
             mediaPlayer?.pause()
         }
@@ -270,15 +266,18 @@ class AlarmService : Service() {
         if (mediaPlayer == null) {
             startAudioAndVibration()
         } else if (mediaPlayer?.isPlaying == false) {
-            enforceAlarmVolume()
+            mediaPlayer?.setVolume(currentPlayerGain, currentPlayerGain)
             mediaPlayer?.start()
+            if (AlarmHelper.isGradualVolumeEnabled(this) && currentPlayerGain < 1.0f) {
+                handler.removeCallbacks(gradualRampRunnable)
+                handler.postDelayed(gradualRampRunnable, GRADUAL_STEP_MS)
+            }
             startVibration()
-            startVolumeGuard()
         }
     }
 
     private fun stopAudioAndVibration() {
-        stopVolumeGuard()
+        handler.removeCallbacks(gradualRampRunnable)
         try {
             mediaPlayer?.stop()
             mediaPlayer?.release()
@@ -306,35 +305,14 @@ class AlarmService : Service() {
     private fun acquireCpuWakeLock() {
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         if (cpuWakeLock?.isHeld != true) {
-            cpuWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VoiceLockAlarm::CpuWakeLock")
+            cpuWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Voxa::AlarmCpuWakeLock")
             cpuWakeLock?.acquire(10 * 60 * 1000L)
         }
     }
 
-    @Suppress("DEPRECATION")
-    private fun acquireScreenWakeLock() {
-        val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
-        if (screenWakeLock?.isHeld != true) {
-            screenWakeLock = pm.newWakeLock(
-                PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
-                        PowerManager.ACQUIRE_CAUSES_WAKEUP or
-                        PowerManager.ON_AFTER_RELEASE,
-                "VoiceLockAlarm::ScreenWakeLock"
-            )
-            screenWakeLock?.acquire(15_000L)
-        }
-    }
-
-    private fun releaseWakeLocks() {
+    private fun releaseWakeLock() {
         if (cpuWakeLock?.isHeld == true) cpuWakeLock?.release()
         cpuWakeLock = null
-        if (screenWakeLock?.isHeld == true) screenWakeLock?.release()
-        screenWakeLock = null
-    }
-
-    private fun cancelFallbackLaunch() {
-        fallbackLaunchRunnable?.let { handler.removeCallbacks(it) }
-        fallbackLaunchRunnable = null
     }
 
     private fun createChannel() {
@@ -356,10 +334,10 @@ class AlarmService : Service() {
     override fun onDestroy() {
         isRinging = false
         isSoundPaused = false
-        stopVolumeGuard()
-        cancelFallbackLaunch()
+        handler.removeCallbacks(gradualRampRunnable)
+        handler.removeCallbacks(ringDurationTimeoutRunnable)
         stopAudioAndVibration()
-        releaseWakeLocks()
+        releaseWakeLock()
         super.onDestroy()
     }
 }

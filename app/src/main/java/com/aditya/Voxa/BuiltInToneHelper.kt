@@ -24,13 +24,15 @@ object BuiltInToneHelper {
 
     data class BuiltInTone(
         val id: String,
-        val displayName: String
+        val displayName: String,
+        val rawResourceName: String? = null
     ) {
         val uriString: String get() = "$SCHEME_PREFIX$id"
     }
 
     val tones: List<BuiltInTone> = listOf(
         BuiltInTone("siren_alert", "Siren Alert (Heavy Sleeper)"),
+        BuiltInTone("wakeup_wakeup", "wakeup, wakeup", rawResourceName = "wakeup_wakeup"),
         BuiltInTone("digital_classic", "Digital Classic (Beep-Beep)"),
         BuiltInTone("radar_pulse", "Radar Pulse"),
         BuiltInTone("morning_chime", "Morning Chime (Calm)"),
@@ -42,10 +44,21 @@ object BuiltInToneHelper {
     fun isBuiltInUri(uriString: String?): Boolean =
         uriString != null && uriString.startsWith(SCHEME_PREFIX)
 
+    /** Returns a res/raw android.resource:// URI if this built-in tone uses a bundled audio file. */
+    fun getBundledRawUri(context: Context, uriString: String): Uri? {
+        if (!isBuiltInUri(uriString)) return null
+        val id = uriString.removePrefix(SCHEME_PREFIX)
+        val tone = tones.firstOrNull { it.id == id } ?: return null
+        val rawName = tone.rawResourceName ?: return null
+        val resId = context.resources.getIdentifier(rawName, "raw", context.packageName)
+        return if (resId != 0) Uri.parse("android.resource://${context.packageName}/$resId") else null
+    }
+
     fun getOrCreateToneFile(context: Context, uriString: String): File? {
         if (!isBuiltInUri(uriString)) return null
         val id = uriString.removePrefix(SCHEME_PREFIX)
-        if (tones.none { it.id == id }) return null
+        val tone = tones.firstOrNull { it.id == id } ?: return null
+        if (tone.rawResourceName != null) return null
 
         val dir = File(context.filesDir, "builtin_tones")
         if (!dir.exists()) dir.mkdirs()
@@ -132,7 +145,9 @@ object BuiltInToneHelper {
                     }
                     selectedIndex in tones.indices -> {
                         val tone = tones[selectedIndex]
-                        getOrCreateToneFile(context, tone.uriString)
+                        if (tone.rawResourceName == null) {
+                            getOrCreateToneFile(context, tone.uriString)
+                        }
                         AlarmHelper.saveRingtone(context, tone.uriString, tone.displayName)
                         onToneSaved()
                         Toast.makeText(context, "Ringtone: ${tone.displayName}", Toast.LENGTH_SHORT).show()
@@ -154,6 +169,34 @@ object BuiltInToneHelper {
 
     private fun playBuiltInPreview(context: Context, uriString: String) {
         stopPreview()
+
+        val rawUri = getBundledRawUri(context, uriString)
+        if (rawUri != null) {
+            try {
+                previewPlayer = MediaPlayer().apply {
+                    setAudioAttributes(
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    )
+                    setDataSource(context, rawUri)
+                    isLooping = true
+                    prepare()
+                    start()
+                }
+            } catch (_: Exception) {
+                stopPreview()
+            }
+            return
+        }
+
+        val id = uriString.removePrefix(SCHEME_PREFIX)
+        if (tones.firstOrNull { it.id == id }?.rawResourceName != null) {
+            Toast.makeText(context, "Add wakeup_wakeup.mp3 to res/raw/ to preview", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         val file = getOrCreateToneFile(context, uriString) ?: return
         try {
             previewPlayer = MediaPlayer().apply {
@@ -204,8 +247,6 @@ object BuiltInToneHelper {
         }
         previewPlayer = null
     }
-
-    // --- Offline WAV Synthesis for the 5 Built-In Alarm Tones ---
 
     private fun synthesizeTone(id: String): ShortArray = when (id) {
         "digital_classic" -> buildDigitalClassic()

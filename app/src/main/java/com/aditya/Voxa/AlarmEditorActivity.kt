@@ -3,6 +3,7 @@ package com.aditya.Voxa
 import android.app.Activity
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.drawable.GradientDrawable
 import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Build
@@ -21,8 +22,10 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.util.Calendar
 
 class AlarmEditorActivity : AppCompatActivity() {
@@ -52,6 +55,8 @@ class AlarmEditorActivity : AppCompatActivity() {
     private var selectedMinute: Int = 0
     private var isPm: Boolean = false
     private val selectedRepeatDays = mutableSetOf<Int>()
+
+    private fun c(resId: Int): Int = ContextCompat.getColor(this, resId)
 
     private val systemRingtoneLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -97,14 +102,25 @@ class AlarmEditorActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        ThemePrefs.applySavedTheme(this)
         super.onCreate(savedInstanceState)
 
         enableEdgeToEdge()
         setContentView(R.layout.activity_alarm_editor)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.editorRoot)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !ThemePrefs.isDarkMode(this@AlarmEditorActivity)
+            isAppearanceLightNavigationBars = !ThemePrefs.isDarkMode(this@AlarmEditorActivity)
+        }
+
+        val root = findViewById<View>(R.id.editorRoot)
+        val baseL = root.paddingLeft
+        val baseT = root.paddingTop
+        val baseR = root.paddingRight
+        val baseB = root.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(baseL + bars.left, baseT + bars.top, baseR + bars.right, baseB + bars.bottom)
             insets
         }
 
@@ -123,6 +139,8 @@ class AlarmEditorActivity : AppCompatActivity() {
         labelInput = findViewById(R.id.labelInput)
         deleteAlarmBtn = findViewById(R.id.deleteAlarmBtn)
         saveAlarmBtn = findViewById(R.id.saveAlarmBtn)
+
+        applyCustomAccentUi()
 
         editingAlarmId = intent.getIntExtra(EXTRA_EDIT_ALARM_ID, -1)
         val existing = if (editingAlarmId > 0) {
@@ -221,6 +239,21 @@ class AlarmEditorActivity : AppCompatActivity() {
         playWheelEntranceAnimation()
     }
 
+    private fun applyCustomAccentUi() {
+        val accent = ThemePrefs.getAccentColor(this)
+        val onAccent = ThemePrefs.getOnAccentColor(this)
+        val accentText = ThemePrefs.getAccentTextColor(this)
+
+        liveCountdownText.setTextColor(accentText)
+        saveAlarmBtn.backgroundTintList = ColorStateList.valueOf(accent)
+        saveAlarmBtn.setTextColor(onAccent)
+
+        // Recolor the 3 circular icon glyphs (♪, zZ, ↻)
+        (soundControlBtn.getChildAt(0) as? TextView)?.setTextColor(accentText)
+        (snoozeControlBtn.getChildAt(0) as? TextView)?.setTextColor(accentText)
+        (repeatControlBtn.getChildAt(0) as? TextView)?.setTextColor(accentText)
+    }
+
     override fun onPause() {
         BuiltInToneHelper.stopPreview()
         super.onPause()
@@ -262,8 +295,19 @@ class AlarmEditorActivity : AppCompatActivity() {
     }
 
     private fun updateAmPmUi() {
+        val dp = resources.displayMetrics.density
         amPmToggleBtn.text = if (isPm) "PM" else "AM"
-        amPmToggleBtn.setTextColor(if (isPm) 0xFFB7E7CE.toInt() else 0xFF2E9E7E.toInt())
+        if (isPm) {
+            amPmToggleBtn.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 18f * dp
+                setColor(ThemePrefs.getAccentColor(this@AlarmEditorActivity))
+            }
+            amPmToggleBtn.setTextColor(ThemePrefs.getOnAccentColor(this))
+        } else {
+            amPmToggleBtn.setBackgroundResource(R.drawable.bg_chip)
+            amPmToggleBtn.setTextColor(c(R.color.voxa_text_primary))
+        }
     }
 
     private fun updateLiveCountdown() {
@@ -359,7 +403,7 @@ class AlarmEditorActivity : AppCompatActivity() {
             "60 seconds",
             "Switch Style (Currently: ${AlarmHelper.getSnoozeMode(this).uppercase()})"
         )
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Micro-Snooze (Max 3)")
             .setItems(labels) { _, which ->
                 if (which < durations.size) {
@@ -371,13 +415,17 @@ class AlarmEditorActivity : AppCompatActivity() {
                 updateArcControlLabels()
             }
             .setNegativeButton("Done", null)
-            .show()
+            .create()
+        dialog.show()
+        ThemePrefs.styleDialog(this, dialog)
     }
 
     private fun showRepeatDaysDialog() {
         val dp = resources.displayMetrics.density
         val pad = (18 * dp).toInt()
         val tempDays = selectedRepeatDays.toMutableSet()
+        val accent = ThemePrefs.getAccentColor(this)
+        val onAccent = ThemePrefs.getOnAccentColor(this)
 
         val container = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -408,7 +456,10 @@ class AlarmEditorActivity : AppCompatActivity() {
             for ((calDay, btn) in dayButtons) {
                 val active = calDay in tempDays
                 btn.backgroundTintList = ColorStateList.valueOf(
-                    if (active) 0xFF15574A.toInt() else 0xFF1A2B26.toInt()
+                    if (active) accent else c(R.color.voxa_surface)
+                )
+                btn.setTextColor(
+                    if (active) onAccent else c(R.color.voxa_text_primary)
                 )
             }
         }
@@ -420,7 +471,6 @@ class AlarmEditorActivity : AppCompatActivity() {
                 minWidth = 0
                 minimumWidth = 0
                 setPadding(0, 0, 0, 0)
-                setTextColor(0xFFEDF7F2.toInt())
                 layoutParams = LinearLayout.LayoutParams(0, (42 * dp).toInt(), 1f).apply {
                     setMargins((2 * dp).toInt(), 0, (2 * dp).toInt(), 0)
                 }
@@ -448,8 +498,8 @@ class AlarmEditorActivity : AppCompatActivity() {
         fun presetBtn(label: String, action: () -> Unit) = Button(this).apply {
             text = label
             textSize = 11f
-            setTextColor(0xFFEDF7F2.toInt())
-            backgroundTintList = ColorStateList.valueOf(0xFF122420.toInt())
+            setTextColor(c(R.color.voxa_text_primary))
+            backgroundTintList = ColorStateList.valueOf(c(R.color.voxa_surface))
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
                 setMargins((2 * dp).toInt(), 0, (2 * dp).toInt(), 0)
             }
@@ -478,7 +528,7 @@ class AlarmEditorActivity : AppCompatActivity() {
         })
         container.addView(presetRow)
 
-        AlertDialog.Builder(this)
+        val dialog = AlertDialog.Builder(this)
             .setTitle("Repeat Days")
             .setView(container)
             .setPositiveButton("Apply") { _, _ ->
@@ -488,6 +538,8 @@ class AlarmEditorActivity : AppCompatActivity() {
                 updateLiveCountdown()
             }
             .setNegativeButton("Cancel", null)
-            .show()
+            .create()
+        dialog.show()
+        ThemePrefs.styleDialog(this, dialog)
     }
 }
