@@ -7,22 +7,22 @@ Voxa is a 100% offline Android alarm clock, sleep soundscape player, and wake-up
 
 ## Screenshots
 
-| Alarm Dashboard | Soothe (New) | Settings & Themes |
+| Alarm Dashboard | Soothe (New) | Stopwatch |
 | :---: | :---: | :---: |
-| <img src="screenshots/alarm.png" width="220" alt="Alarm Tab" /> | <img src="screenshots/soothe.png" width="220" alt="Soothe Tab" /> | <img src="screenshots/settings.png" width="220" alt="Settings" /> |
+| <img src="screenshots/Alarm.jpeg" width="220" alt="Alarm Tab" /> | <img src="screenshots/Soothe.jpeg" width="220" alt="Soothe Tab" /> | <img src="screenshots/Stopwatch.jpeg" width="220" alt="Stopwatch Tab" /> |
 
-| Stopwatch | Timer | Discipline Stats |
-| :---: | :---: | :---: |
-| <img src="screenshots/stopwatch.png" width="220" alt="Stopwatch Tab" /> | <img src="screenshots/timer.png" width="220" alt="Timer Tab" /> | <img src="screenshots/stats.png" width="220" alt="Discipline Stats Tab" /> |
+| Timer | Discipline Stats |
+| :---: | :---: |
+| <img src="screenshots/Timer.jpeg" width="220" alt="Timer Tab" /> | <img src="screenshots/Stats.jpeg" width="220" alt="Discipline Stats Tab" /> |
 
 ## Features
 
 * **Voice-Locked Alarms:** Record a rotating pool of wake-up phrases and dismiss alarms by speaking them aloud. Includes a Quiet Emergency Override (typed challenge) when you cannot speak.
 * **Smart Alarm Controls:** Configurable Ring Duration, Gradual Alarm Volume ramping, visual Button vs. Gesture snooze modes, Micro-Snooze (max 3), and 12h/24h time format.
 * **Soothe — Offline Sleep & Focus Audio:**
-    * **105+ Built-In Offline Tracks** synthesized in real time across 5 playlists (*Lo-Fi & Melodies*, *Rain & Nature*, *Deep Sleep*, *Inner Calm*, and *Study & Focus*) with zero APK bloat.
-    * **Interactive Music Player:** Full Now Playing sheet with draggable SeekBar, live timestamps, `-10s` / `+10s` seek, Previous / Next track, Play / Pause, Loop toggle, and an auto-stop **Sleep Timer**.
-    * **Custom Playlists & Local Audio:** Create your own playlists, import `.mp3` / `.wav` songs directly from phone storage, or jump into curated YouTube calm mixes.
+  * **105+ Built-In Offline Tracks** synthesized in real time across 5 playlists (*Lo-Fi & Melodies*, *Rain & Nature*, *Deep Sleep*, *Inner Calm*, and *Study & Focus*) with zero APK bloat.
+  * **Interactive Music Player:** Full Now Playing sheet with draggable SeekBar, live timestamps, `-10s` / `+10s` seek, Previous / Next track, Play / Pause, Loop toggle, and an auto-stop **Sleep Timer**.
+  * **Custom Playlists & Local Audio:** Create your own playlists, import `.mp3` / `.wav` songs directly from phone storage, or jump into curated YouTube calm mixes.
 * **Stopwatch & Timer:** Custom analog-style dials, lap splits (fastest/slowest badges), and reusable timer presets.
 * **Wake-Up Discipline Stats:** Tracks 7-day grades (S–F), clean streaks, average dismiss speed, snooze counts, and customizable check-in notifications.
 * **Customizable Theme:** Matte Charcoal Dark mode, Warm Light mode, Auto system theme, and a custom RGB UI accent color picker.
