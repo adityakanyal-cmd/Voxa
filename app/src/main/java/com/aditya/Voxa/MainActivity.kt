@@ -40,7 +40,6 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -54,7 +53,6 @@ class MainActivity : AppCompatActivity() {
         const val TAB_STATS = 4
 
         const val EXTRA_OPEN_TAB = "extra_open_tab"
-        private const val POWER_NAP_PREFIX = "Power Nap"
         private const val PREFS_ONBOARDING = "voxa_onboarding_prefs"
         private const val KEY_SPECIAL_PERMS_PROMPTED = "special_perms_prompted_v2"
     }
@@ -68,11 +66,6 @@ class MainActivity : AppCompatActivity() {
     // Alarm Tab Views
     private lateinit var settingsBtn: TextView
     private lateinit var alertBanner: TextView
-    private lateinit var napStatusText: TextView
-    private lateinit var napCancelBtn: TextView
-    private lateinit var nap20Btn: LinearLayout
-    private lateinit var nap45Btn: LinearLayout
-    private lateinit var nap90Btn: LinearLayout
     private lateinit var emptyAlarmsText: TextView
     private lateinit var alarmsContainer: LinearLayout
     private lateinit var addAlarmBtn: TextView
@@ -355,11 +348,6 @@ class MainActivity : AppCompatActivity() {
         // Bind Alarm Tab Views
         settingsBtn = findViewById(R.id.settingsBtn)
         alertBanner = findViewById(R.id.alertBanner)
-        napStatusText = findViewById(R.id.napStatusText)
-        napCancelBtn = findViewById(R.id.napCancelBtn)
-        nap20Btn = findViewById(R.id.nap20Btn)
-        nap45Btn = findViewById(R.id.nap45Btn)
-        nap90Btn = findViewById(R.id.nap90Btn)
         emptyAlarmsText = findViewById(R.id.emptyAlarmsText)
         alarmsContainer = findViewById(R.id.alarmsContainer)
         addAlarmBtn = findViewById(R.id.addAlarmBtn)
@@ -484,24 +472,6 @@ class MainActivity : AppCompatActivity() {
                     selectTab(index, animate = true)
                 }
             }
-        }
-
-        // Power Nap Controls
-        nap20Btn.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            schedulePowerNap(20)
-        }
-        nap45Btn.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            schedulePowerNap(45)
-        }
-        nap90Btn.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            schedulePowerNap(90)
-        }
-        napCancelBtn.setOnClickListener {
-            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-            cancelActivePowerNap()
         }
 
         // Stopwatch Controls
@@ -1258,87 +1228,6 @@ class MainActivity : AppCompatActivity() {
         showStyledDialog(dialog)
     }
 
-    // --- Power Nap ---
-
-    private fun schedulePowerNap(minutes: Int) {
-        if (!AlarmHelper.hasAnyPhrase(this)) {
-            Toast.makeText(this, "Record a wake-up phrase in Settings first!", Toast.LENGTH_SHORT).show()
-            openSettings()
-            return
-        }
-
-        val cal = Calendar.getInstance()
-        if (cal.get(Calendar.SECOND) >= 30) {
-            cal.add(Calendar.MINUTE, 1)
-        }
-        cal.add(Calendar.MINUTE, minutes)
-
-        val existingNap = AlarmHelper.getAlarms(this).firstOrNull {
-            it.repeatDays.isEmpty() && it.label.startsWith(POWER_NAP_PREFIX)
-        }
-
-        val napItem = AlarmItem(
-            id = existingNap?.id ?: 0,
-            hour = cal.get(Calendar.HOUR_OF_DAY),
-            minute = cal.get(Calendar.MINUTE),
-            label = "$POWER_NAP_PREFIX (${minutes}m)",
-            repeatDays = emptySet(),
-            enabled = true
-        )
-
-        val saved = AlarmHelper.upsertAlarm(this, napItem)
-        val use24 = AlarmHelper.isUse24HourFormat(this)
-        refreshUi()
-        Toast.makeText(
-            this,
-            "Voice-Locked Power Nap set for ${saved.formattedTime(use24)} (${saved.countdownText()})",
-            Toast.LENGTH_SHORT
-        ).show()
-    }
-
-    private fun cancelActivePowerNap() {
-        val activeNap = AlarmHelper.getAlarms(this).firstOrNull {
-            it.enabled && it.repeatDays.isEmpty() && it.label.startsWith(POWER_NAP_PREFIX)
-        } ?: return
-
-        AlarmHelper.deleteAlarm(this, activeNap.id)
-        refreshUi()
-        Toast.makeText(this, "Power Nap canceled", Toast.LENGTH_SHORT).show()
-    }
-
-    private fun updatePowerNapUi() {
-        val activeNap = AlarmHelper.getAlarms(this).firstOrNull {
-            it.enabled && it.repeatDays.isEmpty() && it.label.startsWith(POWER_NAP_PREFIX)
-        }
-
-        val active20 = activeNap?.label == "$POWER_NAP_PREFIX (20m)"
-        val active45 = activeNap?.label == "$POWER_NAP_PREFIX (45m)"
-        val active90 = activeNap?.label == "$POWER_NAP_PREFIX (90m)"
-        val accent = accentColor()
-
-        fun napBg(isActive: Boolean) = makeRoundedDrawable(
-            fillColor = if (isActive) c(R.color.voxa_surface) else c(R.color.voxa_card),
-            strokeColor = if (isActive) accent else c(R.color.voxa_border),
-            radiusDp = 14f,
-            strokeDp = if (isActive) 1.8f else 1f
-        )
-
-        nap20Btn.background = napBg(active20)
-        nap45Btn.background = napBg(active45)
-        nap90Btn.background = napBg(active90)
-
-        if (activeNap != null) {
-            val use24 = AlarmHelper.isUse24HourFormat(this)
-            napStatusText.text = "Active • Wakes you at ${activeNap.formattedTime(use24)} (${activeNap.countdownText()})"
-            napStatusText.setTextColor(accentTextColor())
-            napCancelBtn.visibility = View.VISIBLE
-        } else {
-            napStatusText.text = "1-tap nap alarm — requires your voice to turn off"
-            napStatusText.setTextColor(c(R.color.voxa_text_secondary))
-            napCancelBtn.visibility = View.GONE
-        }
-    }
-
     // --- Timer ---
 
     private fun setupTimerControls() {
@@ -2080,7 +1969,6 @@ class MainActivity : AppCompatActivity() {
     private fun refreshUi() {
         renderAlarmsList()
         updateAlertBanner()
-        updatePowerNapUi()
     }
 
     private fun updateAlertBanner() {

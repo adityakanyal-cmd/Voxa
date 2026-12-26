@@ -8,7 +8,6 @@ Voxa is a 100% offline Android alarm clock and wake-up discipline app built in K
 ## Features
 
 * **Voice-Locked Alarms:** Record a rotating pool of wake-up phrases and dismiss alarms by speaking them aloud. Includes a Quiet Emergency Override (typed challenge) when you cannot speak.
-* **1-Tap Power Nap:** Quick 20m, 45m, and 90m voice-locked nap alarms.
 * **Smart Alarm Controls:** Configurable Ring Duration, Gradual Alarm Volume ramping, Button vs. Gesture snooze modes, Micro-Snooze (max 3), and 12h/24h time format.
 * **Soothe (Sleep & Focus Audio):** 105+ offline synthesized soundscapes and melodies (Lo-Fi Chords, Kalimba, Rain & Thunder, Ocean Surf, Campfire, Tibetan Bowls, Bamboo Flute, Alpha Focus) with an interactive player, SeekBar, sleep timer, custom playlists, and local MP3 import.
 * **Stopwatch & Timer:** Custom analog-style dials, lap splits (fastest/slowest badges), and reusable timer presets.
@@ -17,7 +16,7 @@ Voxa is a 100% offline Android alarm clock and wake-up discipline app built in K
 
 ## Security & Verification
 
-* **VirusTotal Scan Report (v1.1):** [View full VirusTotal report](https://www.virustotal.com/gui/file/ee3cdd11208f3e12d08c2913ddd9ae67a12cbde2e6e72d019143803bfd3e9650?nocache=1)
+* **VirusTotal Scan Report (v1.1):** [View full VirusTotal report](https://www.virustotal.com/gui/file/ee3cdd11208f3e12d08c2913ddd9ae67a12cbde2e6e72d019143803bfd3e9650)
 * **Note on Sideloaded APK Warnings:** Because Voxa is distributed directly via GitHub Releases with a self-signed certificate (not Google Play) and uses alarm/microphone permissions (`RECORD_AUDIO`, `USE_FULL_SCREEN_INTENT`, `USE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`), some OEM security scanners may occasionally flag it as an unknown app. The entire codebase is open source—you can inspect every file in this repository or compile the APK yourself directly from source.
 
 ## Privacy

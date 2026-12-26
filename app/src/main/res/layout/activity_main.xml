@@ -35,7 +35,7 @@
                     android:paddingTop="24dp"
                     android:paddingBottom="20dp">
 
-                    <!-- Top Header (Moved inward & enlarged) -->
+                    <!-- Top Header -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -94,152 +94,6 @@
                         android:textSize="13sp"
                         android:textStyle="bold"
                         android:visibility="gone" />
-
-                    <!-- 1-Tap Voice-Locked Power Nap Card -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="18dp"
-                        android:background="@drawable/bg_card"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:letterSpacing="0.11"
-                                android:text="POWER NAP  •  VOICE-LOCKED"
-                                android:textColor="@color/voxa_accent_text"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:id="@+id/napCancelBtn"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:paddingHorizontal="6dp"
-                                android:paddingVertical="2dp"
-                                android:text="Cancel"
-                                android:textColor="@color/voxa_danger"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                android:visibility="gone" />
-                        </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/napStatusText"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="1-tap nap alarm — requires your voice to turn off"
-                            android:textColor="@color/voxa_text_secondary"
-                            android:textSize="12sp" />
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:id="@+id/nap20Btn"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingVertical="11dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="20m"
-                                    android:textColor="@color/voxa_text_primary"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Refresh"
-                                    android:textColor="@color/voxa_text_secondary"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/nap45Btn"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="8dp"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingVertical="11dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="45m"
-                                    android:textColor="@color/voxa_text_primary"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Deep Reset"
-                                    android:textColor="@color/voxa_text_secondary"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/nap90Btn"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:background="@drawable/bg_chip"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:gravity="center"
-                                android:orientation="vertical"
-                                android:paddingVertical="11dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="90m"
-                                    android:textColor="@color/voxa_text_primary"
-                                    android:textSize="16sp"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="Full Cycle"
-                                    android:textColor="@color/voxa_text_secondary"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </LinearLayout>
 
                     <!-- Alarms Section -->
                     <TextView
@@ -870,7 +724,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 4. NEW Soothe Tab (110+ Calm Melodies & Custom Playlists) -->
+        <!-- 4. Soothe Tab (105+ Calm Melodies & Custom Playlists) -->
         <LinearLayout
             android:id="@+id/tabSootheContainer"
             android:layout_width="match_parent"
@@ -907,7 +761,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="110 calming melodies &amp; sleep playlists"
+                        android:text="105 calming tracks &amp; sleep playlists"
                         android:textColor="@color/voxa_text_secondary"
                         android:textSize="13sp" />
                 </LinearLayout>
@@ -941,7 +795,7 @@
                     android:orientation="horizontal" />
             </HorizontalScrollView>
 
-            <!-- Now Playing Bar (Visible once a track starts) -->
+            <!-- Now Playing Bar -->
             <LinearLayout
                 android:id="@+id/sootheNowPlayingCard"
                 android:layout_width="match_parent"
@@ -980,7 +834,7 @@
                             android:layout_marginTop="2dp"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Midnight Drift"
+                            android:text="Tokyo 2 AM Keys"
                             android:textColor="@color/voxa_text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
@@ -991,7 +845,7 @@
                             android:layout_height="wrap_content"
                             android:ellipsize="end"
                             android:maxLines="1"
-                            android:text="Deep Sleep"
+                            android:text="Lo-Fi &amp; Melodies"
                             android:textColor="@color/voxa_text_secondary"
                             android:textSize="12sp" />
                     </LinearLayout>
@@ -1058,7 +912,7 @@
                         android:id="@+id/soothePlaylistTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Deep Sleep"
+                        android:text="Lo-Fi &amp; Melodies"
                         android:textColor="@color/voxa_text_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -1067,7 +921,7 @@
                         android:id="@+id/soothePlaylistCount"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="22 tracks"
+                        android:text="21 tracks"
                         android:textColor="@color/voxa_text_secondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>
